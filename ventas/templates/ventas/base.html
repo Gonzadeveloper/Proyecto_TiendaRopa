@@ -1,0 +1,46 @@
+{% load static %}
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#243b53">
+  <title>{% block title %}Ventas{% endblock %} · Tienda</title>
+  <link rel="stylesheet" href="{% static 'ventas/css/ventas.css' %}">
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar" aria-label="Navegación de ventas">
+      <a class="brand" href="{% url 'historial_ventas' %}">
+        <span class="brand-mark" aria-hidden="true">T</span>
+        <span><strong>TIENDA</strong><small>GESTIÓN INTERNA</small></span>
+      </a>
+      <p class="sidebar-label">OPERACIONES</p>
+      <nav class="side-nav">
+        <a class="nav-link {% if request.resolver_match.url_name == 'historial_ventas' %}is-active{% endif %}" href="{% url 'historial_ventas' %}">
+          <span class="nav-icon" aria-hidden="true">▤</span> Historial de ventas
+        </a>
+        <a class="nav-link {% if request.resolver_match.url_name == 'crear_venta' %}is-active{% endif %}" href="{% url 'crear_venta' %}">
+          <span class="nav-icon" aria-hidden="true">＋</span> Registrar venta
+        </a>
+      </nav>
+      <div class="sidebar-footer">
+        <span class="avatar" aria-hidden="true">{% if request.user.is_authenticated %}{{ request.user.username|first|upper }}{% else %}V{% endif %}</span>
+        <span><strong>{% if request.user.is_authenticated %}{{ request.user.username }}{% else %}Ventas{% endif %}</strong><small>{% if request.user.is_authenticated %}Sesión activa{% else %}Gestión de tienda{% endif %}</small></span>
+      </div>
+    </aside>
+
+    <main class="main-content">
+      <div class="content-wrap">
+        {% if messages %}
+          <div class="messages" aria-live="polite">
+            {% for message in messages %}<div class="alert alert--{{ message.tags|default:'info' }}">{{ message }}</div>{% endfor %}
+          </div>
+        {% endif %}
+        {% block content %}{% endblock %}
+      </div>
+    </main>
+  </div>
+  {% block scripts %}{% endblock %}
+</body>
+</html>

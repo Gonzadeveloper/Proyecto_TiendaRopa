@@ -1,5 +1,34 @@
-<!doctype html>
-<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Venta #{{ venta.pk }}</title>
-<style>body{font:16px system-ui,sans-serif;max-width:900px;margin:2rem auto;padding:0 1rem;color:#222}table{width:100%;border-collapse:collapse;margin:1rem 0}th,td{text-align:left;border-bottom:1px solid #ddd;padding:.7rem}th{background:#f5f5f5}.total{text-align:right;font-size:1.3rem;font-weight:bold}</style></head>
-<body><p><a href="{% url 'historial_ventas' %}">← Historial</a></p><h1>Venta #{{ venta.pk }}</h1><p><strong>Fecha:</strong> {{ venta.fecha|date:'d/m/Y H:i' }} · <strong>Pago:</strong> {{ venta.get_medio_pago_display }} · <strong>Registró:</strong> {{ venta.usuario|default:'Sin usuario' }}</p>
-<table><thead><tr><th>Producto y variante</th><th>Cantidad</th><th>Precio unitario</th><th>Subtotal</th></tr></thead><tbody>{% for detalle in venta.detalles.all %}<tr><td>{{ detalle.variante.producto.nombre }} — {{ detalle.variante.talle }} / {{ detalle.variante.color }} ({{ detalle.variante.codigo }})</td><td>{{ detalle.cantidad }}</td><td>${{ detalle.precio_unitario }}</td><td>${{ detalle.subtotal }}</td></tr>{% endfor %}</tbody></table><p class="total">Total: ${{ venta.total }}</p></body></html>
+{% extends 'ventas/base.html' %}
+{% block title %}Venta #{{ venta.pk }}{% endblock %}
+{% block content %}
+<a class="back-link" href="{% url 'historial_ventas' %}"><span aria-hidden="true">←</span> Volver al historial</a>
+<header class="page-header"><div><p class="eyebrow">Comprobante</p><h1>Venta #{{ venta.pk }}</h1><p>Detalle de los artículos registrados en esta operación.</p></div></header>
+
+<div class="details-meta">
+  <div class="meta-item"><span>Fecha y hora</span><strong>{{ venta.fecha|date:'d/m/Y · H:i' }}</strong></div>
+  <div class="meta-item"><span>Medio de pago</span><strong>{{ venta.get_medio_pago_display }}</strong></div>
+  <div class="meta-item"><span>Registró</span><strong>{{ venta.usuario|default:'Sin usuario' }}</strong></div>
+</div>
+
+<section class="card">
+  <div class="card-header"><h2>Productos vendidos</h2></div>
+  <div class="card-body">
+    <div class="data-table-wrap">
+      <table class="data-table">
+        <thead><tr><th>Producto y variante</th><th class="numeric">Cantidad</th><th class="numeric">Precio unitario</th><th class="numeric">Subtotal</th></tr></thead>
+        <tbody>
+          {% for detalle in venta.detalles.all %}
+            <tr>
+              <td class="table-primary">{{ detalle.variante.producto.nombre }}<span class="table-subtext">Talle {{ detalle.variante.talle }} · {{ detalle.variante.color }} · Código {{ detalle.variante.codigo }}</span></td>
+              <td class="numeric">{{ detalle.cantidad }}</td>
+              <td class="numeric">${{ detalle.precio_unitario }}</td>
+              <td class="numeric table-primary">${{ detalle.subtotal }}</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+  <div class="total-row"><span>Total de la venta</span><strong>${{ venta.total }}</strong></div>
+</section>
+{% endblock %}
