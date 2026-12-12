@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>Productos - Tienda de ropa</title>
+</head>
+<body>
+
+    <h1>Productos disponibles</h1>
+        <a href="{% url 'crear_producto' %}">
+            Agregar producto
+        </a>
+        <a href="{% url 'crear_variante' %}">
+            Agregar variante
+        </a>
+        <hr>
+    {% for producto in productos %}
+
+        <h2>{{ producto.nombre }}</h2>
+
+        <p>Categoría: {{ producto.categoria.nombre }}</p>
+
+        <p>Precio: ${{ producto.precio_venta }}</p>
+    <h3>Variantes disponibles</h3>
+
+    <ul>
+        {% for variante in producto.varianteproducto_set.all %}
+
+            <li>
+                Talle: {{ variante.talle }} |
+                Color: {{ variante.color }} |
+                Stock: {{ variante.stock }}
+            </li>
+
+        {% empty %}
+            <li>Este producto no tiene variantes registradas.</li>
+        {% endfor %}
+    </ul>
+        <hr>
+
+    {% empty %}
+
+        <p>No hay productos registrados.</p>
+
+    {% endfor %}
+
+</body>
+</html>
