@@ -7,11 +7,20 @@
 <body>
 
     <h1>Productos disponibles</h1>
+    <a href="{% url 'lista_categorias' %}">
+        Administrar categorías
+    </a>
     <a href="{% url 'ingresar_stock' %}">
         Registrar ingreso de mercadería
     </a>
+    <a href="{% url 'historial_movimientos' %}">
+    Ver historial de movimientos
+    </a>
     <a href="{% url 'stock_bajo' %}">
         Ver productos con stock bajo
+    </a>
+    <a href="{% url 'ajustar_stock' %}">
+        Ajustar stock
     </a>
     <form method="GET" action="{% url 'lista_productos' %}">
 

@@ -2,7 +2,7 @@ from django.db import transaction
 from django.db.models import F
 from django.shortcuts import render, redirect, get_object_or_404
 from .models import Producto, VarianteProducto, Categoria, MovimientoStock
-from .forms import ProductoForm, VarianteProductoForm, IngresoStockForm
+from .forms import ProductoForm, VarianteProductoForm, IngresoStockForm, AjusteStockForm, CategoriaForm
 from django.views.decorators.http import require_POST
 
 # Render nos permite generar una respuesta HTML utilizando un template
@@ -174,4 +174,121 @@ def ingresar_stock(request):
 
     return render(request, "productos/ingresar_stock.html", {
         "formulario": formulario
+    })
+
+def historial_movimientos(request):
+
+    movimientos = MovimientoStock.objects.select_related(
+        "variante__producto",
+        "usuario"
+    ).order_by("-fecha", "-id")
+
+    return render(request, "productos/historial_movimientos.html", {
+        "movimientos": movimientos
+    })
+
+def ajustar_stock(request):
+
+    if request.method == "POST":
+        formulario = AjusteStockForm(request.POST)
+
+        if formulario.is_valid():
+
+            variante = formulario.cleaned_data["variante"]
+            stock_real = formulario.cleaned_data["stock_real"]
+            motivo = formulario.cleaned_data["motivo"]
+
+            with transaction.atomic():
+
+                stock_anterior = VarianteProducto.objects.get(
+                    pk=variante.pk
+                ).stock
+
+                diferencia = stock_real - stock_anterior
+
+                if diferencia == 0:
+                    formulario.add_error(
+                        "stock_real",
+                        "El stock ya coincide con la cantidad indicada."
+                    )
+
+                else:
+                    actualizado = VarianteProducto.objects.filter(
+                        pk=variante.pk,
+                        stock=stock_anterior
+                    ).update(stock=stock_real)
+
+                    if not actualizado:
+                        formulario.add_error(
+                            None,
+                            "El stock cambió. Volvé a intentar el ajuste."
+                        )
+
+                    else:
+                        MovimientoStock.objects.create(
+                            variante=variante,
+                            tipo=MovimientoStock.Tipo.AJUSTE,
+                            cantidad=abs(diferencia),
+                            usuario=request.user if request.user.is_authenticated else None,
+                            observacion=(
+                                f"{motivo}. "
+                                f"Stock anterior: {stock_anterior}. "
+                                f"Stock nuevo: {stock_real}. "
+                                f"Diferencia: {diferencia:+d}"
+                            )
+                        )
+
+                        return redirect("historial_movimientos")
+
+    else:
+        formulario = AjusteStockForm()
+
+    return render(request, "productos/ajustar_stock.html", {
+        "formulario": formulario
+    })
+
+def lista_categorias(request):
+
+    categorias = Categoria.objects.all().order_by("nombre")
+
+    return render(request, "productos/lista_categorias.html", {
+        "categorias": categorias
+    })
+
+def crear_categoria(request):
+
+    if request.method == "POST":
+
+        formulario = CategoriaForm(request.POST)
+
+        if formulario.is_valid():
+            formulario.save()
+            return redirect("lista_categorias")
+
+    else:
+        formulario = CategoriaForm()
+
+    return render(request, "productos/form_categoria.html", {
+        "formulario": formulario,
+        "titulo": "Agregar categoría"
+    })
+
+def editar_categoria(request, id):
+
+    categoria = get_object_or_404(Categoria, id=id)
+
+    if request.method == "POST":
+
+        formulario = CategoriaForm(request.POST, instance=categoria)
+
+        if formulario.is_valid():
+            formulario.save()
+            return redirect("lista_categorias")
+
+    else:
+        formulario = CategoriaForm(instance=categoria)
+
+    return render(request, "productos/form_categoria.html", {
+        "formulario": formulario,
+        "titulo": "Editar categoría"
     })

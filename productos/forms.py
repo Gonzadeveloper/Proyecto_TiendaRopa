@@ -1,5 +1,5 @@
 from django import forms
-from .models import Producto, VarianteProducto, MovimientoStock
+from .models import Producto, VarianteProducto, MovimientoStock, Categoria
 
 
 # Formulario para crear y editar productos
@@ -42,4 +42,34 @@ class IngresoStockForm(forms.ModelForm):
             "variante",
             "cantidad",
             "observacion"
+        ]
+
+class AjusteStockForm(forms.Form):
+
+    variante = forms.ModelChoiceField(
+        queryset=VarianteProducto.objects.filter(
+            producto__activo=True
+        ),
+        label="Variante"
+    )
+
+    stock_real = forms.IntegerField(
+        min_value=0,
+        label="Stock real contado"
+    )
+
+    motivo = forms.CharField(
+        max_length=500,
+        label="Motivo del ajuste",
+        widget=forms.Textarea(attrs={"rows": 3})
+    )
+
+class CategoriaForm(forms.ModelForm):
+
+    class Meta:
+        model = Categoria
+
+        fields = [
+            "nombre",
+            "descripcion"
         ]

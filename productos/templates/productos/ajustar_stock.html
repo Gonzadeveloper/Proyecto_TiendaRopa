@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+    <meta charset="UTF-8">
+    <title>Ajustar stock</title>
+</head>
+
+<body>
+
+    <h1>Ajustar stock de inventario</h1>
+
+    <p>
+        Utilizá este formulario para corregir
+        diferencias entre el stock registrado
+        y la mercadería disponible.
+    </p>
+
+    <form method="POST">
+
+        {% csrf_token %}
+
+        {{ formulario.as_p }}
+
+        <button type="submit">
+            Guardar ajuste
+        </button>
+
+    </form>
+
+    <br>
+
+    <a href="{% url 'historial_movimientos' %}">
+        Ver historial de movimientos
+    </a>
+
+    <br>
+
+    <a href="{% url 'lista_productos' %}">
+        Volver a productos
+    </a>
+
+</body>
+</html>

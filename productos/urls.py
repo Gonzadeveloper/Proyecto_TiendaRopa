@@ -10,5 +10,10 @@ urlpatterns = [
     path("estado/<int:id>/", views.cambiar_estado_producto, name="cambiar_estado_producto"),
     path("stock-bajo/", views.stock_bajo, name="stock_bajo"),
     path("inventario/ingreso/", views.ingresar_stock, name="ingresar_stock"),
+    path("inventario/movimientos/", views.historial_movimientos, name="historial_movimientos"),
+    path("inventario/ajuste/", views.ajustar_stock, name="ajustar_stock"),
+    path("categorias/", views.lista_categorias, name="lista_categorias"),
+    path("categorias/nueva/", views.crear_categoria, name="crear_categoria"),
+    path("categorias/editar/<int:id>/", views.editar_categoria, name="editar_categoria"),
 ]
 # Le decimos a Django que, cuando coincida esa ruta, ejecute la funcion lista_productos
