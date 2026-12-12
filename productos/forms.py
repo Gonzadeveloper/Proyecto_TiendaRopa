@@ -1,8 +1,8 @@
 from django import forms
-from .models import Producto
-from .models import VarianteProducto
+from .models import Producto, VarianteProducto, MovimientoStock
 
 
+# Formulario para crear y editar productos
 class ProductoForm(forms.ModelForm):
 
     class Meta:
@@ -18,8 +18,9 @@ class ProductoForm(forms.ModelForm):
         ]
 
 
-
+# Formulario para crear y editar variantes
 class VarianteProductoForm(forms.ModelForm):
+
     class Meta:
         model = VarianteProducto
 
@@ -27,6 +28,18 @@ class VarianteProductoForm(forms.ModelForm):
             "producto",
             "codigo",
             "talle",
-            "color",
-            "stock"
+            "color"
+        ]
+
+
+# Formulario para registrar ingresos de mercadería
+class IngresoStockForm(forms.ModelForm):
+
+    class Meta:
+        model = MovimientoStock
+
+        fields = [
+            "variante",
+            "cantidad",
+            "observacion"
         ]

@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+    <meta charset="UTF-8">
+    <title>Control de stock</title>
+</head>
+
+<body>
+
+    <h1>Productos con stock bajo</h1>
+
+    <p>Variantes con 5 unidades o menos.</p>
+
+    <ul>
+        {% for variante in variantes %}
+
+            <li>
+                <h3>{{ variante.producto.nombre }}</h3>
+
+                <p>Talle: {{ variante.talle }}</p>
+
+                <p>Color: {{ variante.color }}</p>
+
+                <p>Stock disponible: {{ variante.stock }}</p>
+
+                {% if variante.stock == 0 %}
+                    <strong>AGOTADO</strong>
+                {% else %}
+                    <strong>STOCK BAJO</strong>
+                {% endif %}
+
+                <hr>
+            </li>
+
+        {% empty %}
+
+            <p>No hay productos con stock bajo.</p>
+
+        {% endfor %}
+    </ul>
+
+    <a href="{% url 'lista_productos' %}">
+        Volver a productos
+    </a>
+
+</body>
+</html>
