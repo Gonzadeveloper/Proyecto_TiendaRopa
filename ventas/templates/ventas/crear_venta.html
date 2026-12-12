@@ -1,17 +1,92 @@
-<!doctype html>
-<html lang="es">
-<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Nueva venta</title>
-<style>body{font:16px system-ui,sans-serif;max-width:960px;margin:2rem auto;padding:0 1rem;color:#222}fieldset{border:1px solid #ddd;border-radius:8px;margin:1rem 0;padding:1rem}.linea{display:grid;grid-template-columns:3fr 1fr;gap:1rem;margin:.6rem 0}label{display:block}select,input{padding:.5rem;width:100%;box-sizing:border-box}button,a{padding:.65rem 1rem}button{cursor:pointer}.errorlist,.error{color:#a00}</style></head>
-<body>
-<p><a href="{% url 'historial_ventas' %}">← Historial de ventas</a></p>
-<h1>Registrar venta</h1>
-{% if form.non_field_errors %}<div class="error">{{ form.non_field_errors }}</div>{% endif %}
-<form method="post">{% csrf_token %}
-  {{ form.as_p }}
-  <fieldset><legend>Productos vendidos</legend>
-    {{ formset.management_form }}
-    {% for detalle in formset %}<div class="linea">{{ detalle.variante }}{{ detalle.cantidad }}{% if detalle.errors %}<div class="error">{{ detalle.errors }}</div>{% endif %}</div>{% endfor %}
-  </fieldset>
-  <button type="submit">Confirmar venta</button>
+{% extends 'ventas/base.html' %}
+{% block title %}Registrar venta{% endblock %}
+{% block content %}
+<a class="back-link" href="{% url 'historial_ventas' %}"><span aria-hidden="true">←</span> Volver al historial</a>
+<header class="page-header">
+  <div><p class="eyebrow">Operaciones</p><h1>Registrar venta</h1><p>Agregá los artículos y confirmá el medio de pago.</p></div>
+</header>
+
+{% if form.non_field_errors or formset.non_form_errors %}
+  <div class="form-error-summary" role="alert">
+    {% if form.non_field_errors %}{{ form.non_field_errors }}{% endif %}
+    {% if formset.non_form_errors %}{{ formset.non_form_errors }}{% endif %}
+  </div>
+{% endif %}
+
+<form method="post" class="sale-form">
+  {% csrf_token %}
+  {{ formset.management_form }}
+  <section class="card">
+    <div class="card-header"><h2>Productos vendidos</h2></div>
+    <div class="card-body">
+      <div class="sale-lines-heading"><span>Variante · talle · color</span><span>Cantidad</span></div>
+      <div class="sale-lines" id="sale-lines">
+        {% for detalle in formset %}
+          <div class="sale-line">
+            <div class="variant-option">
+              <label class="field-label" for="{{ detalle.variante.id_for_label }}">Variante</label>
+              {{ detalle.variante }}
+              {% for error in detalle.variante.errors %}<p class="form-error">{{ error }}</p>{% endfor %}
+            </div>
+            <div class="quantity-field">
+              <label class="field-label" for="{{ detalle.cantidad.id_for_label }}">Cantidad</label>
+              {{ detalle.cantidad }}
+              {% for error in detalle.cantidad.errors %}<p class="form-error">{{ error }}</p>{% endfor %}
+            </div>
+          </div>
+        {% endfor %}
+      </div>
+      <button type="button" class="button button--text" id="add-sale-line"><span aria-hidden="true">＋</span> Agregar producto</button>
+    </div>
+  </section>
+
+  <section class="card">
+    <div class="card-body">
+      <div class="payment-total">
+        <div class="field">
+          <label for="{{ form.medio_pago.id_for_label }}">Medio de pago</label>
+          {{ form.medio_pago }}
+          {% for error in form.medio_pago.errors %}<p class="form-error">{{ error }}</p>{% endfor %}
+        </div>
+        <div class="sale-total"><span>TOTAL DE LA VENTA</span><strong>Se calcula al confirmar</strong></div>
+      </div>
+    </div>
+  </section>
+
+  <div class="form-actions">
+    <a class="button button--secondary" href="{% url 'historial_ventas' %}">Cancelar</a>
+    <button class="button button--primary" type="submit">Confirmar venta</button>
+  </div>
 </form>
-</body></html>
+
+<template id="sale-line-template">
+  <div class="sale-line">
+    <div class="variant-option">
+      <label class="field-label" for="{{ formset.empty_form.variante.id_for_label }}">Variante</label>
+      {{ formset.empty_form.variante }}
+    </div>
+    <div class="quantity-field">
+      <label class="field-label" for="{{ formset.empty_form.cantidad.id_for_label }}">Cantidad</label>
+      {{ formset.empty_form.cantidad }}
+    </div>
+  </div>
+</template>
+{% endblock %}
+{% block scripts %}
+<script>
+  (() => {
+    const addButton = document.getElementById('add-sale-line');
+    const lineList = document.getElementById('sale-lines');
+    const template = document.getElementById('sale-line-template');
+    const totalForms = document.getElementById('id_detalles-TOTAL_FORMS');
+    const maxForms = 30;
+    addButton.addEventListener('click', () => {
+      const index = Number(totalForms.value);
+      if (index >= maxForms) return;
+      lineList.insertAdjacentHTML('beforeend', template.innerHTML.replaceAll('__prefix__', index));
+      totalForms.value = index + 1;
+      if (index + 1 >= maxForms) addButton.disabled = true;
+    });
+  })();
+</script>
+{% endblock %}
