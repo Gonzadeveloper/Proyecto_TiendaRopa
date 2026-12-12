@@ -1,0 +1,17 @@
+<!doctype html>
+<html lang="es">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Nueva venta</title>
+<style>body{font:16px system-ui,sans-serif;max-width:960px;margin:2rem auto;padding:0 1rem;color:#222}fieldset{border:1px solid #ddd;border-radius:8px;margin:1rem 0;padding:1rem}.linea{display:grid;grid-template-columns:3fr 1fr;gap:1rem;margin:.6rem 0}label{display:block}select,input{padding:.5rem;width:100%;box-sizing:border-box}button,a{padding:.65rem 1rem}button{cursor:pointer}.errorlist,.error{color:#a00}</style></head>
+<body>
+<p><a href="{% url 'historial_ventas' %}">← Historial de ventas</a></p>
+<h1>Registrar venta</h1>
+{% if form.non_field_errors %}<div class="error">{{ form.non_field_errors }}</div>{% endif %}
+<form method="post">{% csrf_token %}
+  {{ form.as_p }}
+  <fieldset><legend>Productos vendidos</legend>
+    {{ formset.management_form }}
+    {% for detalle in formset %}<div class="linea">{{ detalle.variante }}{{ detalle.cantidad }}{% if detalle.errors %}<div class="error">{{ detalle.errors }}</div>{% endif %}</div>{% endfor %}
+  </fieldset>
+  <button type="submit">Confirmar venta</button>
+</form>
+</body></html>

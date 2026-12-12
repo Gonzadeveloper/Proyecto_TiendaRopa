@@ -1,0 +1,10 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Historial de ventas</title>
+<style>body{font:16px system-ui,sans-serif;max-width:1100px;margin:2rem auto;padding:0 1rem;color:#222}form{display:flex;flex-wrap:wrap;gap:1rem;align-items:end;background:#f5f5f5;padding:1rem;border-radius:8px}label{display:grid;gap:.3rem}input,select,button{padding:.5rem}table{width:100%;border-collapse:collapse;margin-top:1.5rem}th,td{text-align:left;border-bottom:1px solid #ddd;padding:.7rem}th{background:#f5f5f5}.messages{color:#175a2b}</style></head>
+<body><h1>Historial de ventas</h1>
+{% if messages %}<ul class="messages">{% for message in messages %}<li>{{ message }}</li>{% endfor %}</ul>{% endif %}
+<p><a href="{% url 'crear_venta' %}">＋ Registrar venta</a></p>
+<form method="get"><label>Desde<input type="date" name="desde" value="{{ fecha_desde }}"></label><label>Hasta<input type="date" name="hasta" value="{{ fecha_hasta }}"></label><label>Medio de pago<select name="medio_pago"><option value="">Todos</option>{% for valor, etiqueta in medios_pago %}<option value="{{ valor }}" {% if medio_pago_seleccionado == valor %}selected{% endif %}>{{ etiqueta }}</option>{% endfor %}</select></label><button type="submit">Filtrar</button><a href="{% url 'historial_ventas' %}">Limpiar</a></form>
+<table><thead><tr><th>N.º</th><th>Fecha</th><th>Medio de pago</th><th>Registró</th><th>Total</th><th></th></tr></thead><tbody>
+{% for venta in ventas %}<tr><td>{{ venta.pk }}</td><td>{{ venta.fecha|date:'d/m/Y H:i' }}</td><td>{{ venta.get_medio_pago_display }}</td><td>{{ venta.usuario|default:'Sin usuario' }}</td><td>${{ venta.total }}</td><td><a href="{% url 'detalle_venta' venta.pk %}">Ver detalle</a></td></tr>{% empty %}<tr><td colspan="6">No hay ventas para los filtros seleccionados.</td></tr>{% endfor %}
+</tbody></table></body></html>
