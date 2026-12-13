@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+    <meta charset="UTF-8">
+    <title>Eliminar producto</title>
+</head>
+
+<body>
+
+    <h1>Eliminar producto</h1>
+
+    <p>
+        ¿Estás seguro de que querés eliminar
+        <strong>{{ producto.nombre }}</strong>?
+    </p>
+
+    <p>Esta acción no se puede deshacer.</p>
+
+    {% if error %}
+        <p style="color: red;">
+            {{ error }}
+        </p>
+    {% endif %}
+
+    <form method="POST">
+
+        {% csrf_token %}
+
+        <button type="submit">
+            Confirmar eliminación
+        </button>
+
+    </form>
+
+    <br>
+
+    <a href="{% url 'lista_productos' %}">
+        Cancelar
+    </a>
+
+</body>
+</html>

@@ -10,6 +10,16 @@
 
     <h1>Categorías de productos</h1>
 
+    {% if messages %}
+
+        {% for message in messages %}
+
+            <p>{{ message }}</p>
+
+        {% endfor %}
+
+    {% endif %}
+
     <a href="{% url 'crear_categoria' %}">
         Agregar categoría
     </a>
@@ -24,6 +34,9 @@
 
         <a href="{% url 'editar_categoria' categoria.id %}">
             Editar categoría
+        </a>
+        <a href="{% url 'eliminar_categoria' categoria.id %}">
+            Eliminar categoría
         </a>
 
         <hr>

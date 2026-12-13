@@ -4,6 +4,8 @@ from django.shortcuts import render, redirect, get_object_or_404
 from .models import Producto, VarianteProducto, Categoria, MovimientoStock
 from .forms import ProductoForm, VarianteProductoForm, IngresoStockForm, AjusteStockForm, CategoriaForm
 from django.views.decorators.http import require_POST
+from django.db.models.deletion import ProtectedError
+from django.contrib import messages
 
 # Render nos permite generar una respuesta HTML utilizando un template
 
@@ -291,4 +293,64 @@ def editar_categoria(request, id):
     return render(request, "productos/form_categoria.html", {
         "formulario": formulario,
         "titulo": "Editar categoría"
+    })
+
+def eliminar_categoria(request, id):
+
+    categoria = get_object_or_404(Categoria, id=id)
+
+    cantidad_productos = Producto.objects.filter(
+        categoria=categoria
+    ).count()
+
+    if request.method == "POST":
+
+        if cantidad_productos > 0:
+
+            messages.error(
+                request,
+                "No se puede eliminar la categoría porque tiene productos asociados."
+            )
+
+        else:
+            try:
+                categoria.delete()
+
+                messages.success(
+                    request,
+                    "Categoría eliminada correctamente."
+                )
+
+            except ProtectedError:
+                messages.error(
+                    request,
+                    "La categoría está protegida por registros relacionados."
+                )
+
+        return redirect("lista_categorias")
+
+    return render(request, "productos/eliminar_categoria.html", {
+        "categoria": categoria,
+        "cantidad_productos": cantidad_productos
+    })
+
+def eliminar_producto(request, id):
+
+    producto = get_object_or_404(Producto, id=id)
+
+    if request.method == "POST":
+
+        try:
+            producto.delete()
+
+            return redirect("lista_productos")
+
+        except ProtectedError:
+            return render(request, "productos/eliminar_producto.html", {
+                "producto": producto,
+                "error": "No se puede eliminar este producto porque tiene registros relacionados."
+            })
+
+    return render(request, "productos/eliminar_producto.html", {
+        "producto": producto
     })

@@ -119,6 +119,9 @@
     <a href="{% url 'editar_producto' producto.id %}">
         Editar producto
     </a>
+    <a href="{% url 'eliminar_producto' producto.id %}">
+        Eliminar producto
+    </a>
     <a href="{% url 'crear_variante' %}?producto={{ producto.id }}">
         Agregar talle/color
     </a>
