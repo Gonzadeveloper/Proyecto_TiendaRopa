@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+    <meta charset="UTF-8">
+    <title>Eliminar categoría</title>
+</head>
+
+<body>
+
+    <h1>Eliminar categoría</h1>
+
+    <p>
+        Categoría seleccionada:
+        <strong>{{ categoria.nombre }}</strong>
+    </p>
+
+    {% if cantidad_productos > 0 %}
+
+        <p>
+            No se puede eliminar esta categoría porque
+            tiene {{ cantidad_productos }} productos asociados.
+        </p>
+
+    {% else %}
+
+        <p>
+            ¿Estás seguro de que querés eliminar esta categoría?
+        </p>
+
+        <form method="POST">
+
+            {% csrf_token %}
+
+            <button type="submit">
+                Confirmar eliminación
+            </button>
+
+        </form>
+
+    {% endif %}
+
+    <br>
+
+    <a href="{% url 'lista_categorias' %}">
+        Cancelar y volver
+    </a>
+
+</body>
+</html>

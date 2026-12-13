@@ -6,7 +6,11 @@
 </head>
 <body>
 
-    <h1>Agregar variante de producto</h1>
+    {% if modo_edicion %}
+        <h1>Editar variante</h1>
+    {% else %}
+        <h1>Agregar variante de producto</h1>
+    {% endif %}
 
     <form method="POST">
         {% csrf_token %}

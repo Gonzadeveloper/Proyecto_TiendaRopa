@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+    <meta charset="UTF-8">
+    <title>Categorías - Tienda de ropa</title>
+</head>
+
+<body>
+
+    <h1>Categorías de productos</h1>
+
+    {% if messages %}
+
+        {% for message in messages %}
+
+            <p>{{ message }}</p>
+
+        {% endfor %}
+
+    {% endif %}
+
+    <a href="{% url 'crear_categoria' %}">
+        Agregar categoría
+    </a>
+
+    <hr>
+
+    {% for categoria in categorias %}
+
+        <h2>{{ categoria.nombre }}</h2>
+
+        <p>{{ categoria.descripcion }}</p>
+
+        <a href="{% url 'editar_categoria' categoria.id %}">
+            Editar categoría
+        </a>
+        <a href="{% url 'eliminar_categoria' categoria.id %}">
+            Eliminar categoría
+        </a>
+
+        <hr>
+
+    {% empty %}
+
+        <p>No hay categorías registradas.</p>
+
+    {% endfor %}
+
+    <a href="{% url 'lista_productos' %}">
+        Volver a productos
+    </a>
+
+</body>
+</html>
