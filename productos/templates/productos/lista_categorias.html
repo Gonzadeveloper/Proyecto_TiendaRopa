@@ -1,55 +1,128 @@
-<!DOCTYPE html>
-<html lang="es">
+{% extends "ventas/base.html" %}
+{% load static %}
 
-<head>
-    <meta charset="UTF-8">
-    <title>Categorías - Tienda de ropa</title>
-</head>
+{% block title %}Administrar categorías{% endblock %}
 
-<body>
+{% block extra_css %}
+<link rel="stylesheet" href="{% static 'productos/productos.css' %}">
+{% endblock %}
 
-    <h1>Categorías de productos</h1>
+{% block content %}
 
-    {% if messages %}
+<div class="pagina-productos">
 
-        {% for message in messages %}
+    <!-- ENCABEZADO -->
 
-            <p>{{ message }}</p>
+    <div class="categorias-encabezado">
 
-        {% endfor %}
+        <div>
+            <p class="seccion-titulo">GESTIÓN DE PRODUCTOS</p>
 
-    {% endif %}
+            <h1>Administrar categorías</h1>
 
-    <a href="{% url 'crear_categoria' %}">
-        Agregar categoría
-    </a>
+            <p class="descripcion-pagina">
+                Organizá los productos de la tienda
+                mediante diferentes categorías.
+            </p>
+        </div>
 
-    <hr>
-
-    {% for categoria in categorias %}
-
-        <h2>{{ categoria.nombre }}</h2>
-
-        <p>{{ categoria.descripcion }}</p>
-
-        <a href="{% url 'editar_categoria' categoria.id %}">
-            Editar categoría
-        </a>
-        <a href="{% url 'eliminar_categoria' categoria.id %}">
-            Eliminar categoría
+        <a href="{% url 'crear_categoria' %}" class="btn-nueva-categoria">
+            + Nueva categoría
         </a>
 
-        <hr>
+    </div>
 
-    {% empty %}
+    <!-- TARJETA -->
 
-        <p>No hay categorías registradas.</p>
+    <div class="categorias-tarjeta">
 
-    {% endfor %}
+        <div class="formulario-encabezado">
+            <h2>Listado de categorías</h2>
 
-    <a href="{% url 'lista_productos' %}">
-        Volver a productos
-    </a>
+            <p>
+                Consultá, editá o eliminá las categorías
+                registradas en el sistema.
+            </p>
+        </div>
 
-</body>
-</html>
+        <!-- TABLA -->
+
+        <div class="tabla-contenedor">
+
+            <table class="tabla-categorias">
+
+                <thead>
+                    <tr>
+                        <th>Nombre</th>
+                        <th>Descripción</th>
+                        <th>Acciones</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+
+                    {% for categoria in categorias %}
+
+                    <tr>
+
+                        <td>
+                            <strong>{{ categoria.nombre }}</strong>
+                        </td>
+
+                        <td>
+                            {{ categoria.descripcion|default:"Sin descripción" }}
+                        </td>
+
+                        <td>
+                            <div class="acciones-categoria">
+
+                                <a
+                                    href="{% url 'editar_categoria' categoria.id %}"
+                                    class="boton-editar-categoria"
+                                >
+                                    Editar
+                                </a>
+
+                                <a
+                                    href="{% url 'eliminar_categoria' categoria.id %}"
+                                    class="boton-eliminar-categoria"
+                                >
+                                    Eliminar
+                                </a>
+
+                            </div>
+                        </td>
+
+                    </tr>
+
+                    {% empty %}
+
+                    <tr>
+                        <td colspan="3" class="sin-categorias">
+                            No hay categorías registradas.
+                        </td>
+                    </tr>
+
+                    {% endfor %}
+
+                </tbody>
+
+            </table>
+
+        </div>
+
+    </div>
+
+    <!-- VOLVER -->
+
+    <div class="categorias-pie">
+
+        <a href="{% url 'lista_productos' %}" class="boton-volver">
+            ← Volver a productos
+        </a>
+
+    </div>
+
+</div>
+
+{% endblock %}

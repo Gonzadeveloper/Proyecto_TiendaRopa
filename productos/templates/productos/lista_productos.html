@@ -107,20 +107,21 @@
     </form>
 
 
-    <!-- AGREGAR PRODUCTOS -->
+        <!-- BOTONES PARA AGREGAR PRODUCTOS Y VARIANTES -->
 
-    <p>
+    <div class="acciones-altas">
 
-        <a href="{% url 'crear_producto' %}" class="boton">
+        <a href="{% url 'crear_producto' %}"
+        class="btn-nuevo-producto">
             + Agregar producto
         </a>
 
-        <a href="{% url 'crear_variante' %}">
-            Agregar variante
-        </a>
+    <a href="{% url 'crear_variante' %}"
+       class="btn-nueva-variante">
+        + Agregar variante
+    </a>
 
-    </p>
-
+</div>
 
     <!-- TABLA DE PRODUCTOS -->
 
@@ -193,126 +194,149 @@
                             {% endif %}
 
                         </td>
+                                <!-- VARIANTES -->
 
+<td class="celda-variantes">
 
-                        <!-- VARIANTES -->
+    <details class="detalle-variantes">
 
-                        <td>
+        <summary>
+            Ver variantes ({{ producto.varianteproducto_set.count }})
+        </summary>
 
-                            <details>
+        <ul class="lista-variantes">
 
-                                <summary>
-                                    Ver variantes
-                                    ({{ producto.varianteproducto_set.count }})
-                                </summary>
+            {% for variante in producto.varianteproducto_set.all %}
 
-                                <ul>
+                <li>
 
-                                    {% for variante in producto.varianteproducto_set.all %}
+                    <strong>Talle:</strong>
+                    {{ variante.talle }}
 
-                                        <li>
+                    <br>
 
-                                            <strong>Talle:</strong>
-                                            {{ variante.talle }}
+                    <strong>Color:</strong>
+                    {{ variante.color }}
 
-                                            <br>
+                    <br>
 
-                                            <strong>Color:</strong>
-                                            {{ variante.color }}
+                    <strong>Stock:</strong>
+                    {{ variante.stock }}
 
-                                            <br>
+                    <br><br>
 
-                                            <strong>Stock:</strong>
-                                            {{ variante.stock }}
+                    <!-- ESTADO DEL STOCK -->
 
-                                            <br><br>
+                    {% if variante.stock == 0 %}
 
-                                            {% if variante.stock == 0 %}
+                        <span class="stock-agotado">
+                            AGOTADO
+                        </span>
 
-                                                <span class="stock-agotado">
-                                                    AGOTADO
-                                                </span>
+                    {% elif variante.stock <= 5 %}
 
-                                            {% elif variante.stock <= 5 %}
+                        <span class="stock-bajo">
+                            STOCK BAJO
+                        </span>
 
-                                                <span class="stock-bajo">
-                                                    STOCK BAJO
-                                                </span>
+                    {% else %}
 
-                                            {% else %}
+                        <span class="stock-disponible">
+                            DISPONIBLE
+                        </span>
 
-                                                <span class="stock-disponible">
-                                                    DISPONIBLE
-                                                </span>
+                    {% endif %}
 
-                                            {% endif %}
+                    <br><br>
 
-                                            <br><br>
+                    <!-- EDITAR VARIANTE -->
 
-                                            <a href="{% url 'editar_variante' variante.id %}">
-                                                Editar variante
-                                            </a>
+                    <a href="{% url 'editar_variante' variante.id %}">
+                        Editar variante
+                    </a>
+                    <br>
 
-                                        </li>
+                    <a href="{% url 'eliminar_variante' variante.id %}"
+                        class="enlace-eliminar-variante">
+                        Eliminar variante
+                    </a>
 
-                                    {% empty %}
+                </li>
 
-                                        <li>
-                                            Sin variantes registradas.
-                                        </li>
+            {% empty %}
 
-                                    {% endfor %}
+                <li>
+                    Sin variantes registradas.
+                </li>
 
-                                </ul>
+            {% endfor %}
 
-                            </details>
+        </ul>
 
-                        </td>
+    </details>
 
+</td>
 
                         <!-- ACCIONES -->
 
-                        <td class="acciones">
+<td class="acciones">
 
-                            <a href="{% url 'editar_producto' producto.id %}">
-                                Editar producto
-                            </a>
+    <div class="acciones-producto">
 
-                            <a href="{% url 'crear_variante' %}?producto={{ producto.id }}">
-                                Agregar talle/color
-                            </a>
+        <!-- EDITAR -->
 
-                            <a href="{% url 'eliminar_producto' producto.id %}">
-                                Eliminar producto
-                            </a>
+        <a href="{% url 'editar_producto' producto.id %}"
+           class="btn-accion btn-editar">
+            Editar producto
+        </a>
 
 
-                            <!-- ACTIVAR / DESACTIVAR -->
+        <!-- AGREGAR VARIANTE -->
 
-                            <form
-                                method="POST"
-                                action="{% url 'cambiar_estado_producto' producto.id %}"
-                            >
+        <a href="{% url 'crear_variante' %}?producto={{ producto.id }}"
+           class="btn-accion btn-variante">
+            Agregar talle/color
+        </a>
 
-                                {% csrf_token %}
 
-                                {% if producto.activo %}
+        <!-- ELIMINAR -->
 
-                                    <button type="submit" class="boton-estado">
-                                        Desactivar
-                                    </button>
+        <a href="{% url 'eliminar_producto' producto.id %}"
+           class="btn-accion btn-eliminar">
+            Eliminar producto
+        </a>
 
-                                {% else %}
 
-                                    <button type="submit" class="boton-estado">
-                                        Reactivar
-                                    </button>
+        <!-- ACTIVAR / DESACTIVAR -->
 
-                                {% endif %}
+        <form
+            method="POST"
+            action="{% url 'cambiar_estado_producto' producto.id %}"
+        >
 
-                            </form>
+            {% csrf_token %}
 
-                        </td>
+            {% if producto.activo %}
+
+                <button type="submit"
+                        class="btn-accion btn-desactivar">
+                    Desactivar
+                </button>
+
+            {% else %}
+
+                <button type="submit"
+                        class="btn-accion btn-activar">
+                    Reactivar
+                </button>
+
+            {% endif %}
+
+        </form>
+
+    </div>
+
+</td>
 
                     </tr>
 

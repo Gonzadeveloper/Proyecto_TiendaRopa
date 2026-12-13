@@ -37,6 +37,7 @@ class Producto(models.Model):
 
 
 class VarianteProducto(models.Model):
+    
     producto = models.ForeignKey(
         Producto,
         on_delete=models.PROTECT
@@ -46,7 +47,7 @@ class VarianteProducto(models.Model):
     talle = models.CharField(max_length=10)
     color = models.CharField(max_length=30)
     stock = models.PositiveIntegerField(default=0)
-
+    archivada = models.BooleanField(default=False)
     def __str__(self):
         return f"{self.producto.nombre} - {self.talle} - {self.color}"
 

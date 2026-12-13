@@ -1,50 +1,112 @@
-<!DOCTYPE html>
-<html lang="es">
+{% extends "ventas/base.html" %}
+{% load static %}
 
-<head>
-    <meta charset="UTF-8">
-    <title>Eliminar categoría</title>
-</head>
+{% block title %}Eliminar categoría{% endblock %}
 
-<body>
+{% block extra_css %}
+<link rel="stylesheet" href="{% static 'productos/productos.css' %}">
+{% endblock %}
 
-    <h1>Eliminar categoría</h1>
+{% block content %}
 
-    <p>
-        Categoría seleccionada:
-        <strong>{{ categoria.nombre }}</strong>
-    </p>
+<div class="pagina-productos">
 
-    {% if cantidad_productos > 0 %}
+    <!-- ENCABEZADO -->
 
-        <p>
-            No se puede eliminar esta categoría porque
-            tiene {{ cantidad_productos }} productos asociados.
+    <div class="encabezado-formulario">
+
+        <div>
+            <p class="seccion-titulo">
+                GESTIÓN DE PRODUCTOS
+            </p>
+
+            <h1>Eliminar categoría</h1>
+
+            <p class="descripcion-pagina">
+                Confirmá si querés eliminar esta categoría.
+            </p>
+        </div>
+
+        <a href="{% url 'lista_categorias' %}" class="boton-volver">
+            ← Volver a categorías
+        </a>
+
+    </div>
+
+
+    <!-- TARJETA DE CONFIRMACIÓN -->
+
+    <div class="confirmacion-tarjeta">
+
+        <div class="confirmacion-icono">
+            !
+        </div>
+
+        <h2>¿Estás seguro de eliminar esta categoría?</h2>
+
+        <p class="confirmacion-descripcion">
+            Estás por eliminar la siguiente categoría:
         </p>
 
-    {% else %}
 
-        <p>
-            ¿Estás seguro de que querés eliminar esta categoría?
-        </p>
+        <!-- INFORMACIÓN -->
 
-        <form method="POST">
+        <div class="confirmacion-detalle">
+
+            <p>
+                <strong>Nombre:</strong>
+                {{ categoria.nombre }}
+            </p>
+
+            <p>
+                <strong>Descripción:</strong>
+                {{ categoria.descripcion|default:"Sin descripción" }}
+            </p>
+
+        </div>
+
+
+        <!-- ADVERTENCIA -->
+
+        <div class="confirmacion-advertencia">
+
+            <strong>Atención</strong>
+
+            <p>
+                No se puede eliminar una categoría
+                que tenga productos asociados.
+
+                Primero deberás eliminar o reasignar
+                esos productos a otra categoría.
+            </p>
+
+        </div>
+
+
+        <!-- FORMULARIO -->
+
+        <form method="POST" class="confirmacion-formulario">
 
             {% csrf_token %}
 
-            <button type="submit">
-                Confirmar eliminación
-            </button>
+            <div class="confirmacion-acciones">
+
+                <a href="{% url 'lista_categorias' %}"
+                   class="boton-cancelar">
+                    Cancelar
+                </a>
+
+                <button type="submit"
+                        class="boton-eliminar-definitivo">
+                    Sí, eliminar categoría
+                </button>
+
+            </div>
 
         </form>
 
-    {% endif %}
+    </div>
 
-    <br>
+</div>
 
-    <a href="{% url 'lista_categorias' %}">
-        Cancelar y volver
-    </a>
-
-</body>
-</html>
+{% endblock %}
