@@ -3,7 +3,7 @@ from django.contrib import messages
 from django.views.decorators.http import require_POST
 
 from django.db import transaction
-from django.db.models import F, Sum
+from django.db.models import F, Sum, Prefetch
 from django.db.models.functions import Coalesce
 from django.db.models.deletion import ProtectedError
 
@@ -65,7 +65,9 @@ def lista_productos(request):
     productos = (
         productos
         .select_related("categoria")
-        .prefetch_related("varianteproducto_set")
+        .prefetch_related(
+        Prefetch("varianteproducto_set", queryset=VarianteProducto.objects.filter(archivada=False))
+)
         .annotate(
             stock_total=Coalesce(
                 Sum("varianteproducto__stock"),
@@ -302,7 +304,8 @@ def stock_bajo(request):
         VarianteProducto.objects
         .filter(
             stock__lte=5,
-            producto__activo=True
+            producto__activo=True,
+            archivada=False
         )
         .select_related("producto")
         .order_by("stock")
@@ -633,5 +636,44 @@ def eliminar_categoria(request, id):
         {
             "categoria": categoria,
             "cantidad_productos": cantidad_productos
+        }
+    )
+
+def eliminar_variante(request, id):
+
+    variante = get_object_or_404(
+        VarianteProducto,
+        id=id,
+        archivada=False
+    )
+
+    if request.method == "POST":
+
+        # Si tiene stock, no se puede archivar
+        if variante.stock > 0:
+
+            return render(
+                request,
+                "productos/eliminar_variante.html",
+                {
+                    "variante": variante,
+                    "error": (
+                        "No se puede archivar una variante "
+                        "que todavía tiene stock disponible."
+                    )
+                }
+            )
+
+        # Archivar sin eliminar los registros históricos
+        variante.archivada = True
+        variante.save(update_fields=["archivada"])
+
+        return redirect("lista_productos")
+
+    return render(
+        request,
+        "productos/eliminar_variante.html",
+        {
+            "variante": variante
         }
     )

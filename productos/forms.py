@@ -44,6 +44,17 @@ class IngresoStockForm(forms.ModelForm):
             "observacion"
         ]
 
+   # FILTRAR VARIANTES ARCHIVADAS
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+
+        self.fields["variante"].queryset = (
+            VarianteProducto.objects.filter(
+                archivada=False
+            )
+        )
+
 class AjusteStockForm(forms.Form):
 
     variante = forms.ModelChoiceField(
@@ -63,6 +74,17 @@ class AjusteStockForm(forms.Form):
         label="Motivo del ajuste",
         widget=forms.Textarea(attrs={"rows": 3})
     )
+
+    # FILTRAR VARIANTES ARCHIVADAS
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+
+        self.fields["variante"].queryset = (
+            VarianteProducto.objects.filter(
+                archivada=False
+            )
+        )
 
 class CategoriaForm(forms.ModelForm):
 

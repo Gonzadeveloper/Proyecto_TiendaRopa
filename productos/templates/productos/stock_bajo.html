@@ -1,48 +1,223 @@
-<!DOCTYPE html>
-<html lang="es">
+{% extends "ventas/base.html" %}
+{% load static %}
 
-<head>
-    <meta charset="UTF-8">
-    <title>Control de stock</title>
-</head>
+{% block title %}Stock bajo{% endblock %}
 
-<body>
+{% block extra_css %}
+<link rel="stylesheet" href="{% static 'productos/productos.css' %}">
+{% endblock %}
 
-    <h1>Productos con stock bajo</h1>
+{% block content %}
 
-    <p>Variantes con 5 unidades o menos.</p>
+<div class="pagina-productos">
 
-    <ul>
-        {% for variante in variantes %}
+    <!-- ENCABEZADO -->
 
-            <li>
-                <h3>{{ variante.producto.nombre }}</h3>
+    <div class="sb-encabezado">
 
-                <p>Talle: {{ variante.talle }}</p>
+        <div>
+            <p class="seccion-titulo">
+                GESTIÓN DE INVENTARIO
+            </p>
 
-                <p>Color: {{ variante.color }}</p>
+            <h1>Productos con stock bajo</h1>
 
-                <p>Stock disponible: {{ variante.stock }}</p>
+            <p class="descripcion-pagina">
+                Consultá las variantes que tienen pocas unidades
+                disponibles o que necesitan reposición.
+            </p>
+        </div>
 
-                {% if variante.stock == 0 %}
-                    <strong>AGOTADO</strong>
-                {% else %}
-                    <strong>STOCK BAJO</strong>
-                {% endif %}
+        <a href="{% url 'ingresar_stock' %}"
+           class="sb-boton-principal">
+            + Registrar ingreso
+        </a>
 
-                <hr>
-            </li>
+    </div>
 
-        {% empty %}
 
-            <p>No hay productos con stock bajo.</p>
+    <!-- TARJETA PRINCIPAL -->
 
-        {% endfor %}
-    </ul>
+    <div class="sb-tarjeta">
 
-    <a href="{% url 'lista_productos' %}">
-        Volver a productos
-    </a>
+        <div class="formulario-encabezado">
 
-</body>
-</html>
+            <h2>Control de existencias</h2>
+
+            <p>
+                Se muestran las variantes de productos activos
+                que tienen 5 unidades o menos.
+            </p>
+
+        </div>
+
+
+        <!-- TABLA -->
+
+        <div class="sb-tabla-contenedor">
+
+            <table class="sb-tabla">
+
+                <thead>
+
+                    <tr>
+                        <th>Producto</th>
+                        <th>Categoría</th>
+                        <th>Talle</th>
+                        <th>Color</th>
+                        <th>Stock actual</th>
+                        <th>Estado</th>
+                        <th>Acciones</th>
+                    </tr>
+
+                </thead>
+
+                <tbody>
+
+                    {% for variante in variantes %}
+
+                    <tr>
+
+                        <!-- PRODUCTO -->
+
+                        <td>
+                            <strong>
+                                {{ variante.producto.nombre }}
+                            </strong>
+                        </td>
+
+
+                        <!-- CATEGORÍA -->
+
+                        <td>
+                            {{ variante.producto.categoria.nombre }}
+                        </td>
+
+
+                        <!-- TALLE -->
+
+                        <td>
+                            {{ variante.talle }}
+                        </td>
+
+
+                        <!-- COLOR -->
+
+                        <td>
+                            {{ variante.color }}
+                        </td>
+
+
+                        <!-- STOCK -->
+
+                        <td>
+
+                            {% if variante.stock == 0 %}
+
+                                <span class="sb-stock-cero">
+                                    {{ variante.stock }} unidades
+                                </span>
+
+                            {% else %}
+
+                                <span class="sb-stock-bajo">
+                                    {{ variante.stock }} unidades
+                                </span>
+
+                            {% endif %}
+
+                        </td>
+
+
+                        <!-- ESTADO -->
+
+                        <td>
+
+                            {% if variante.stock == 0 %}
+
+                                <span class="sb-estado-agotado">
+                                    Agotado
+                                </span>
+
+                            {% else %}
+
+                                <span class="sb-estado-bajo">
+                                    Stock bajo
+                                </span>
+
+                            {% endif %}
+
+                        </td>
+
+
+                        <!-- ACCIONES -->
+
+                        <td>
+
+                            <div class="sb-acciones">
+
+                                <a href="{% url 'ingresar_stock' %}"
+                                   class="sb-boton-reponer">
+                                    Reponer
+                                </a>
+
+                                <a href="{% url 'editar_variante' variante.id %}"
+                                   class="sb-boton-editar">
+                                    Editar
+                                </a>
+
+                            </div>
+
+                        </td>
+
+                    </tr>
+
+                    {% empty %}
+
+                    <tr>
+
+                        <td colspan="7" class="sb-sin-resultados">
+
+                            <strong>
+                                No hay variantes con stock bajo.
+                            </strong>
+
+                            <p>
+                                Todas las variantes de productos activos
+                                tienen más de 5 unidades disponibles.
+                            </p>
+
+                        </td>
+
+                    </tr>
+
+                    {% endfor %}
+
+                </tbody>
+
+            </table>
+
+        </div>
+
+    </div>
+
+
+    <!-- BOTONES INFERIORES -->
+
+    <div class="sb-pie">
+
+        <a href="{% url 'lista_productos' %}"
+           class="sb-boton-secundario">
+            ← Volver a productos
+        </a>
+
+        <a href="{% url 'historial_movimientos' %}"
+           class="sb-boton-secundario">
+            Ver historial de movimientos
+        </a>
+
+    </div>
+
+</div>
+
+{% endblock %}

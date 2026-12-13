@@ -17,5 +17,6 @@ urlpatterns = [
     path("categorias/editar/<int:id>/", views.editar_categoria, name="editar_categoria"),
     path("categorias/eliminar/<int:id>/", views.eliminar_categoria, name="eliminar_categoria"),
     path("eliminar/<int:id>/", views.eliminar_producto, name="eliminar_producto"),
+    path("variantes/eliminar/<int:id>/", views.eliminar_variante, name="eliminar_variante"),
 ]
 # Le decimos a Django que, cuando coincida esa ruta, ejecute la funcion lista_productos
