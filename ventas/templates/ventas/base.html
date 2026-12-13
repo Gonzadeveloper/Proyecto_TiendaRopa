@@ -23,6 +23,9 @@
         <a class="nav-link {% if request.resolver_match.url_name == 'crear_venta' %}is-active{% endif %}" href="{% url 'crear_venta' %}">
           <span class="nav-icon" aria-hidden="true">＋</span> Registrar venta
         </a>
+        <a class="nav-link {% if request.resolver_match.url_name == 'lista_productos' %}is-active{% endif %}" href="{% url 'lista_productos' %}">
+          <span class="nav-icon" aria-hidden="true">▤</span> Productos
+        </a>
       </nav>
       <div class="sidebar-footer">
         <span class="avatar" aria-hidden="true">{% if request.user.is_authenticated %}{{ request.user.username|first|upper }}{% else %}V{% endif %}</span>
