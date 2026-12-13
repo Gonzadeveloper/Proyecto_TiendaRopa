@@ -1,167 +1,351 @@
+{% load static %}
+
 <!DOCTYPE html>
 <html lang="es">
+
 <head>
     <meta charset="UTF-8">
-    <title>Productos - Tienda de ropa</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Productos - Tienda de Ropa</title>
+
+    <link rel="stylesheet" href="{% static 'productos/productos.css' %}">
 </head>
+
 <body>
 
-    <h1>Productos disponibles</h1>
-    <a href="{% url 'lista_categorias' %}">
-        Administrar categorías
-    </a>
-    <a href="{% url 'ingresar_stock' %}">
-        Registrar ingreso de mercadería
-    </a>
-    <a href="{% url 'historial_movimientos' %}">
-    Ver historial de movimientos
-    </a>
-    <a href="{% url 'stock_bajo' %}">
-        Ver productos con stock bajo
-    </a>
-    <a href="{% url 'ajustar_stock' %}">
-        Ajustar stock
-    </a>
-    <form method="GET" action="{% url 'lista_productos' %}">
+    <main class="pagina-productos">
 
-        <!-- Buscar por nombre -->
-        <input
-            type="text"
-            name="buscar"
-            placeholder="Buscar producto..."
-            value="{{ busqueda }}"
+        <!-- TITULO -->
+
+        <h1>Productos disponibles</h1>
+
+
+        <!-- NAVEGACION -->
+
+        <nav>
+
+            <a href="{% url 'lista_categorias' %}">
+                Administrar categorías
+            </a>
+
+            <a href="{% url 'ingresar_stock' %}">
+                Registrar ingreso de mercadería
+            </a>
+
+            <a href="{% url 'historial_movimientos' %}">
+                Ver historial de movimientos
+            </a>
+
+            <a href="{% url 'stock_bajo' %}">
+                Ver productos con stock bajo
+            </a>
+
+            <a href="{% url 'ajustar_stock' %}">
+                Ajustar stock
+            </a>
+
+        </nav>
+
+
+        <!-- FILTROS -->
+
+        <form
+            method="GET"
+            action="{% url 'lista_productos' %}"
+            class="filtros"
         >
 
-        <!-- Filtrar por categoría -->
-        <select name="categoria">
+            <input
+                type="text"
+                name="buscar"
+                placeholder="Buscar producto..."
+                aria-label="Buscar producto"
+                value="{{ busqueda }}"
+            >
 
-            <option value="">Todas las categorías</option>
+            <select name="categoria" aria-label="Categoría">
 
-            {% for categoria in categorias %}
+                <option value="">Todas las categorías</option>
+
+                {% for categoria in categorias %}
+
+                    <option
+                        value="{{ categoria.id }}"
+                        {% if categoria.id == categoria_seleccionada %}selected{% endif %}
+                    >
+                        {{ categoria.nombre }}
+                    </option>
+
+                {% endfor %}
+
+            </select>
+
+
+            <select name="estado" aria-label="Estado">
+
+                <option value="">Todos los estados</option>
 
                 <option
-                    value="{{ categoria.id }}"
-                    {% if categoria.id == categoria_seleccionada %}
-                        selected
-                    {% endif %}
+                    value="activo"
+                    {% if estado == "activo" %}selected{% endif %}
                 >
-                    {{ categoria.nombre }}
+                    Activos
                 </option>
 
-            {% endfor %}
+                <option
+                    value="inactivo"
+                    {% if estado == "inactivo" %}selected{% endif %}
+                >
+                    Inactivos
+                </option>
 
-        </select>
+            </select>
 
-        <!-- Filtrar por estado -->
-        <select name="estado">
+            <button type="submit">
+                Buscar
+            </button>
 
-            <option value="">Todos los estados</option>
-
-            <option value="activo"
-                {% if estado == "activo" %}selected{% endif %}
-            >
-                Activos
-            </option>
-
-            <option value="inactivo"
-                {% if estado == "inactivo" %}selected{% endif %}
-            >
-                Inactivos
-            </option>
-
-        </select>
-
-        <button type="submit">Buscar</button>
-
-        <a href="{% url 'lista_productos' %}">
-            Limpiar filtros
-        </a>
-
-    </form>
-
-    <hr>
-        <a href="{% url 'crear_producto' %}">
-            Agregar producto
-        </a>
-        <a href="{% url 'crear_variante' %}">
-            Agregar variante
-        </a>
-        <hr>
-    {% for producto in productos %}
-
-    <h2>{{ producto.nombre }}</h2>
-
-    <p>Categoría: {{ producto.categoria.nombre }}</p>
-
-    <p>Precio: ${{ producto.precio_venta }}</p>
-    <p>
-        Estado:
-
-        {% if producto.activo %}
-            Activo
-        {% else %}
-            Inactivo
-        {% endif %}
-    </p>
-
-    <form method="POST"
-        action="{% url 'cambiar_estado_producto' producto.id %}">
-
-        {% csrf_token %}
-
-        {% if producto.activo %}
-            <button type="submit">Desactivar producto</button>
-        {% else %}
-            <button type="submit">Reactivar producto</button>
-        {% endif %}
-
-    </form>
-    <a href="{% url 'editar_producto' producto.id %}">
-        Editar producto
-    </a>
-    <a href="{% url 'eliminar_producto' producto.id %}">
-        Eliminar producto
-    </a>
-    <a href="{% url 'crear_variante' %}?producto={{ producto.id }}">
-        Agregar talle/color
-    </a>
-    <h3>Variantes disponibles</h3>
-
-    <ul>
-    {% for variante in producto.varianteproducto_set.all %}
-
-        <li>
-            Talle: {{ variante.talle }} |
-            Color: {{ variante.color }} |
-            Stock: {{ variante.stock }}
-
-            {% if variante.stock == 0 %}
-                <strong>AGOTADO</strong>
-
-            {% elif variante.stock <= 5 %}
-                <strong>STOCK BAJO</strong>
-
-            {% else %}
-                <strong>DISPONIBLE</strong>
-
-            {% endif %}
-
-            <a href="{% url 'editar_variante' variante.id %}">
-                Editar variante
+            <a href="{% url 'lista_productos' %}">
+                Limpiar filtros
             </a>
-        </li>
 
-    {% empty %}
-        <li>Este producto no tiene variantes registradas.</li>
-    {% endfor %}
-    </ul>
-        <hr>
+        </form>
 
-    {% empty %}
 
-        <p>No hay productos registrados.</p>
+        <!-- AGREGAR PRODUCTOS -->
 
-    {% endfor %}
+        <p>
+
+            <a href="{% url 'crear_producto' %}" class="boton">
+                + Agregar producto
+            </a>
+
+            <a href="{% url 'crear_variante' %}">
+                Agregar variante
+            </a>
+
+        </p>
+
+
+        <!-- TABLA DE PRODUCTOS -->
+
+        <div class="tabla-contenedor">
+
+            <table class="tabla-productos">
+
+                <thead>
+
+                    <tr>
+                        <th>Producto</th>
+                        <th>Categoría</th>
+                        <th>Precio</th>
+                        <th>Stock total</th>
+                        <th>Estado</th>
+                        <th>Variantes</th>
+                        <th>Acciones</th>
+                    </tr>
+
+                </thead>
+
+
+                <tbody>
+
+                    {% for producto in productos %}
+
+                        <tr>
+
+                            <!-- NOMBRE -->
+
+                            <td>
+                                <strong>{{ producto.nombre }}</strong>
+                            </td>
+
+
+                            <!-- CATEGORIA -->
+
+                            <td>
+                                {{ producto.categoria.nombre }}
+                            </td>
+
+
+                            <!-- PRECIO -->
+
+                            <td>
+                                ${{ producto.precio_venta }}
+                            </td>
+
+
+                            <!-- STOCK TOTAL -->
+
+                            <td>
+                                {{ producto.stock_total }}
+                            </td>
+
+
+                            <!-- ESTADO -->
+
+                            <td>
+
+                                {% if producto.activo %}
+
+                                    <span class="estado-activo">
+                                        Activo
+                                    </span>
+
+                                {% else %}
+
+                                    <span class="estado-inactivo">
+                                        Inactivo
+                                    </span>
+
+                                {% endif %}
+
+                            </td>
+
+
+                            <!-- VARIANTES -->
+
+                            <td>
+
+                                <details>
+
+                                    <summary>
+                                        Ver variantes
+                                        ({{ producto.varianteproducto_set.count }})
+                                    </summary>
+
+                                    <ul>
+
+                                        {% for variante in producto.varianteproducto_set.all %}
+
+                                            <li>
+
+                                                <strong>Talle:</strong>
+                                                {{ variante.talle }}
+
+                                                <br>
+
+                                                <strong>Color:</strong>
+                                                {{ variante.color }}
+
+                                                <br>
+
+                                                <strong>Stock:</strong>
+                                                {{ variante.stock }}
+
+                                                <br><br>
+
+                                                {% if variante.stock == 0 %}
+
+                                                    <span class="stock-agotado">
+                                                        AGOTADO
+                                                    </span>
+
+                                                {% elif variante.stock <= 5 %}
+
+                                                    <span class="stock-bajo">
+                                                        STOCK BAJO
+                                                    </span>
+
+                                                {% else %}
+
+                                                    <span class="stock-disponible">
+                                                        DISPONIBLE
+                                                    </span>
+
+                                                {% endif %}
+
+                                                <br><br>
+
+                                                <a href="{% url 'editar_variante' variante.id %}">
+                                                    Editar variante
+                                                </a>
+
+                                            </li>
+
+                                        {% empty %}
+
+                                            <li>
+                                                Sin variantes registradas.
+                                            </li>
+
+                                        {% endfor %}
+
+                                    </ul>
+
+                                </details>
+
+                            </td>
+
+
+                            <!-- ACCIONES -->
+
+                            <td class="acciones">
+
+                                <a href="{% url 'editar_producto' producto.id %}">
+                                    Editar producto
+                                </a>
+
+                                <a href="{% url 'crear_variante' %}?producto={{ producto.id }}">
+                                    Agregar talle/color
+                                </a>
+
+                                <a href="{% url 'eliminar_producto' producto.id %}">
+                                    Eliminar producto
+                                </a>
+
+
+                                <!-- ACTIVAR / DESACTIVAR -->
+
+                                <form
+                                    method="POST"
+                                    action="{% url 'cambiar_estado_producto' producto.id %}"
+                                >
+
+                                    {% csrf_token %}
+
+                                    {% if producto.activo %}
+
+                                        <button type="submit" class="boton-estado">
+                                            Desactivar
+                                        </button>
+
+                                    {% else %}
+
+                                        <button type="submit" class="boton-estado">
+                                            Reactivar
+                                        </button>
+
+                                    {% endif %}
+
+                                </form>
+
+                            </td>
+
+                        </tr>
+
+
+                    {% empty %}
+
+                        <tr>
+
+                            <td colspan="7">
+                                No se encontraron productos.
+                            </td>
+
+                        </tr>
+
+                    {% endfor %}
+
+                </tbody>
+
+            </table>
+
+        </div>
+
+    </main>
 
 </body>
+
 </html>
