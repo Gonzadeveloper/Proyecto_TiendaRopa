@@ -1,7 +1,7 @@
 from django.db import models
 from django.conf import settings
 from django.core.validators import MinValueValidator
-
+STOCK_BAJO_LIMITE = 5
 # Significa que creamos una clase llamada Categoria que hereda de la clase Model de Django.
 # La clase Model proporciona las funcionalidades necesarias para trabajar con la base de datos.
 class Categoria(models.Model):

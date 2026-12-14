@@ -51,7 +51,8 @@ class IngresoStockForm(forms.ModelForm):
 
         self.fields["variante"].queryset = (
             VarianteProducto.objects.filter(
-                archivada=False
+                archivada=False,
+                producto__activo=True
             )
         )
 
@@ -80,12 +81,10 @@ class AjusteStockForm(forms.Form):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
 
-        self.fields["variante"].queryset = (
-            VarianteProducto.objects.filter(
-                archivada=False
-            )
+        self.fields["variante"].queryset = VarianteProducto.objects.filter(
+            archivada=False,
+            producto__activo=True
         )
-
 class CategoriaForm(forms.ModelForm):
 
     class Meta:
