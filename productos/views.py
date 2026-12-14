@@ -7,11 +7,13 @@ from django.db.models import F, Sum, Prefetch
 from django.db.models.functions import Coalesce
 from django.db.models.deletion import ProtectedError
 
+
 from .models import (
     Categoria,
     Producto,
     VarianteProducto,
-    MovimientoStock
+    MovimientoStock,
+    STOCK_BAJO_LIMITE
 )
 
 from .forms import (
@@ -303,7 +305,7 @@ def stock_bajo(request):
     variantes = (
         VarianteProducto.objects
         .filter(
-            stock__lte=5,
+            stock__lte=STOCK_BAJO_LIMITE,
             producto__activo=True,
             archivada=False
         )
