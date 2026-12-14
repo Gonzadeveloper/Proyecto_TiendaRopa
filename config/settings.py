@@ -66,6 +66,8 @@ TEMPLATES = [
                 'django.template.context_processors.request',
                 'django.contrib.auth.context_processors.auth',
                 'django.contrib.messages.context_processors.messages',
+                # Sección activa del menú lateral (templates/base.html).
+                'usuarios.context_processors.navegacion',
             ],
         },
     },

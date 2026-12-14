@@ -1,7 +1,18 @@
 /*
  * Hoja de estilos compartida — Gestión de Tienda.
- * Tokens tomados de GUIA_ESTILOS.md (sección 9). Definirlos solo aquí.
+ * Basada en GUIA_ESTILOS.md. Los tokens se definen solo aquí (sección 9).
+ *
+ * Índice:
+ *   1. Tokens
+ *   2. Base
+ *   3. Estructura (app-shell, barra lateral, contenido)
+ *   4. Navegación
+ *   5. Mensajes
+ *   6. Adaptación a pantallas chicas
+ *   7. Movimiento reducido
  */
+
+/* 1. Tokens ---------------------------------------------------------------- */
 
 :root {
   --color-primary: #243B53;
@@ -23,7 +34,11 @@
   --radius-control: 7px;
   --shadow-card: 0 1px 3px rgb(36 59 83 / 8%);
   --content-max-width: 1440px;
+
+  --sidebar-width: 240px;
 }
+
+/* 2. Base ------------------------------------------------------------------ */
 
 *,
 *::before,
@@ -32,6 +47,7 @@
 }
 
 body {
+  min-width: 320px;
   margin: 0;
   background: var(--color-bg);
   color: var(--color-text);
@@ -40,14 +56,223 @@ body {
   line-height: 1.5;
 }
 
-/* Contenido principal: ancho máximo y padding de la guía (sección 4). */
+a {
+  color: var(--color-accent);
+}
+
+/* Foco visible para teclado (sección 8): se reemplaza el outline, no se elimina. */
+:focus-visible {
+  outline: 3px solid rgb(196 106 74 / 45%);
+  outline-offset: 2px;
+}
+
+/* Enlace "Saltar al contenido": oculto hasta que recibe foco con Tab. */
+.skip-link {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  z-index: 10;
+  padding: 8px 16px;
+  border-radius: var(--radius-control);
+  background: var(--color-primary);
+  color: #fff;
+  transform: translateY(-150%);
+}
+
+.skip-link:focus {
+  transform: none;
+}
+
+/* 3. Estructura ------------------------------------------------------------ */
+
+/* Dos columnas: barra lateral fija a la izquierda y contenido a la derecha. */
+.app-shell {
+  display: grid;
+  grid-template-columns: var(--sidebar-width) minmax(0, 1fr);
+  min-height: 100vh;
+}
+
+/* La barra queda visible al hacer scroll (sticky) sin tapar el contenido. */
+.sidebar {
+  position: sticky;
+  top: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 32px;
+  height: 100vh;
+  padding: 24px 16px;
+  overflow-y: auto;
+  background: var(--color-sidebar);
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 0 8px;
+  color: var(--color-primary);
+  text-decoration: none;
+}
+
+.brand-mark {
+  display: grid;
+  width: 38px;
+  height: 38px;
+  flex-shrink: 0;
+  place-items: center;
+  border-radius: 10px;
+  background: var(--color-primary);
+  color: #fff;
+  font-size: 18px;
+  font-weight: 700;
+}
+
+.brand-text strong,
+.brand-text small {
+  display: block;
+}
+
+.brand-text strong {
+  font-size: 14px;
+  letter-spacing: .07em;
+}
+
+.brand-text small {
+  margin-top: 2px;
+  color: var(--color-muted);
+  font-size: 11px;
+  letter-spacing: .08em;
+}
+
+.sidebar-footer {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: auto;
+  padding: 16px 8px 0;
+  border-top: 1px solid rgb(36 59 83 / 13%);
+}
+
+.avatar {
+  display: grid;
+  width: 34px;
+  height: 34px;
+  flex-shrink: 0;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--color-accent);
+  color: #fff;
+  font-weight: 700;
+}
+
+.sidebar-user {
+  min-width: 0;
+}
+
+.sidebar-user strong,
+.sidebar-user small {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sidebar-user strong {
+  color: var(--color-primary);
+  font-size: 13px;
+}
+
+.sidebar-user small {
+  color: var(--color-muted);
+  font-size: 12px;
+}
+
+.main-content {
+  min-width: 0;
+  padding: 32px;
+}
+
+/* Quitamos el outline solo del contenedor que recibe el foco del skip-link. */
+.main-content:focus {
+  outline: none;
+}
+
 .content-wrap {
   max-width: var(--content-max-width);
   margin: 0 auto;
-  padding: 32px 24px;
 }
 
-/* Mensajes del framework de mensajes de Django (sección 6, "Mensajes"). */
+/* 4. Navegación ------------------------------------------------------------ */
+
+.side-nav__list {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.nav-link {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 42px;
+  padding: 0 12px;
+  border-left: 3px solid transparent;
+  border-radius: 8px;
+  color: #4B5F73;
+  font-size: 14px;
+  font-weight: 500;
+  text-decoration: none;
+}
+
+a.nav-link:hover {
+  background: rgb(255 255 255 / 55%);
+  color: var(--color-primary);
+}
+
+/* Sección activa (sección 5): superficie blanca, indicador de acento y semibold. */
+.nav-link.is-active {
+  border-left-color: var(--color-accent);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-card);
+  color: var(--color-primary);
+  font-weight: 600;
+}
+
+/* Sección sin ruta todavía: se ve pero no es un enlace. */
+.nav-link.is-disabled {
+  color: var(--color-muted);
+  cursor: default;
+}
+
+.nav-icon {
+  width: 18px;
+  height: 18px;
+  flex-shrink: 0;
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 1.8;
+}
+
+.nav-link.is-active .nav-icon {
+  color: var(--color-accent);
+}
+
+.nav-badge {
+  margin-left: auto;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: rgb(255 255 255 / 60%);
+  color: var(--color-muted);
+  font-size: 11px;
+  font-weight: 600;
+}
+
+/* 5. Mensajes (sección 6, "Mensajes") ------------------------------------- */
+
 .messages {
   display: grid;
   gap: 8px;
@@ -59,19 +284,93 @@ body {
   border: 1px solid var(--color-border);
   border-radius: var(--radius-control);
   background: var(--color-surface);
+  font-size: 14px;
+}
+
+.alert--info {
+  border-color: #CBDCE8;
+  background: #EDF5FA;
+  color: var(--color-primary);
 }
 
 .alert--success {
+  border-color: #C9E5D3;
   background: var(--color-success-bg);
   color: var(--color-success);
 }
 
 .alert--warning {
+  border-color: #F1DFBD;
   background: var(--color-warning-bg);
   color: var(--color-warning);
 }
 
 .alert--error {
+  border-color: #F2C9C5;
   background: var(--color-danger-bg);
   color: var(--color-danger);
+}
+
+/* 6. Pantallas chicas (sección 5: menú compacto que no tape el contenido) -- */
+
+@media (max-width: 768px) {
+  /* Una sola columna: la barra pasa arriba como encabezado. */
+  .app-shell {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .sidebar {
+    position: static;
+    gap: 12px;
+    height: auto;
+    padding: 12px 16px;
+    overflow: visible;
+  }
+
+  .brand {
+    padding: 0;
+  }
+
+  .brand-mark {
+    width: 34px;
+    height: 34px;
+  }
+
+  /* Menú horizontal desplazable: no se superpone con el contenido. */
+  .side-nav__list {
+    display: flex;
+    gap: 8px;
+    overflow-x: auto;
+  }
+
+  .nav-link {
+    min-height: 40px;
+    padding: 0 12px;
+    border-bottom: 3px solid transparent;
+    border-left: 0;
+    white-space: nowrap;
+  }
+
+  .nav-link.is-active {
+    border-bottom-color: var(--color-accent);
+  }
+
+  .sidebar-footer {
+    display: none;
+  }
+
+  .main-content {
+    padding: 24px 16px;
+  }
+}
+
+/* 7. Movimiento reducido (sección 8) -------------------------------------- */
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+    transition-duration: .01ms !important;
+  }
 }

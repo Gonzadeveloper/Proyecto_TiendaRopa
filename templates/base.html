@@ -11,21 +11,76 @@
 </head>
 <body>
   {% comment %}
-    Plantilla compartida del sistema (guía de estilos, sección 10).
-    La navegación lateral común se incorpora en una etapa posterior,
-    junto con el dashboard. Mientras tanto, ventas/base.html sigue vigente
-    para las pantallas de productos y ventas.
+    Plantilla compartida del sistema (GUIA_ESTILOS.md, secciones 4, 5 y 10).
+    Las plantillas de cada app la extienden con {% extends 'base.html' %}
+    y completan los bloques title, extra_css, content y scripts.
+    La variable seccion_activa la agrega usuarios.context_processors.navegacion.
   {% endcomment %}
-  <main class="main-content">
-    <div class="content-wrap">
-      {% if messages %}
-        <div class="messages" aria-live="polite">
-          {% for message in messages %}<div class="alert alert--{{ message.tags|default:'info' }}">{{ message }}</div>{% endfor %}
-        </div>
-      {% endif %}
-      {% block content %}{% endblock %}
-    </div>
-  </main>
+  <a class="skip-link" href="#contenido">Saltar al contenido</a>
+
+  <div class="app-shell">
+    <aside class="sidebar">
+      <a class="brand" href="{% url 'lista_productos' %}">
+        <span class="brand-mark" aria-hidden="true">T</span>
+        <span class="brand-text"><strong>TIENDA</strong><small>GESTIÓN INTERNA</small></span>
+      </a>
+
+      <nav class="side-nav" aria-label="Navegación principal">
+        <ul class="side-nav__list">
+          <li>
+            {% comment %}
+              Resumen = dashboard. Todavía no tiene ruta: se habilita en la etapa del dashboard.
+            {% endcomment %}
+            <span class="nav-link is-disabled" aria-disabled="true">
+              <svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></svg>
+              <span class="nav-text">Resumen</span>
+              <span class="nav-badge">Próximamente</span>
+            </span>
+          </li>
+          <li>
+            <a class="nav-link{% if seccion_activa == 'productos' %} is-active{% endif %}" href="{% url 'lista_productos' %}"{% if seccion_activa == 'productos' %} aria-current="page"{% endif %}>
+              <svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 4 4 7l2 4 2-1v10h8V10l2 1 2-4-4-3c-.5 1.5-2 2.5-4 2.5S8.5 5.5 8 4Z"/></svg>
+              <span class="nav-text">Productos</span>
+            </a>
+          </li>
+          <li>
+            <a class="nav-link{% if seccion_activa == 'inventario' %} is-active{% endif %}" href="{% url 'historial_movimientos' %}"{% if seccion_activa == 'inventario' %} aria-current="page"{% endif %}>
+              <svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8 12 3l9 5v11l-9 5-9-5V8Z"/><path d="m3 8 9 5 9-5M12 13v11"/></svg>
+              <span class="nav-text">Inventario</span>
+            </a>
+          </li>
+          <li>
+            <a class="nav-link{% if seccion_activa == 'ventas' %} is-active{% endif %}" href="{% url 'historial_ventas' %}"{% if seccion_activa == 'ventas' %} aria-current="page"{% endif %}>
+              <svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h2l2.5 11h11L21 7H6.5"/><circle cx="9" cy="20" r="1.5"/><circle cx="17" cy="20" r="1.5"/></svg>
+              <span class="nav-text">Ventas</span>
+            </a>
+          </li>
+        </ul>
+      </nav>
+
+      {% comment %}
+        Pie de la barra: usuario actual. Login y logout se agregan en una etapa posterior.
+      {% endcomment %}
+      <div class="sidebar-footer">
+        <span class="avatar" aria-hidden="true">{% if request.user.is_authenticated %}{{ request.user.username|first|upper }}{% else %}?{% endif %}</span>
+        <span class="sidebar-user">
+          <strong>{% if request.user.is_authenticated %}{{ request.user.get_full_name|default:request.user.username }}{% else %}Sin sesión{% endif %}</strong>
+          <small>{% if request.user.is_authenticated %}Sesión activa{% else %}Gestión de tienda{% endif %}</small>
+        </span>
+      </div>
+    </aside>
+
+    <main class="main-content" id="contenido" tabindex="-1">
+      <div class="content-wrap">
+        {% if messages %}
+          <div class="messages" aria-live="polite">
+            {% for message in messages %}<div class="alert alert--{{ message.tags|default:'info' }}">{{ message }}</div>{% endfor %}
+          </div>
+        {% endif %}
+        {% block content %}{% endblock %}
+      </div>
+    </main>
+  </div>
   {% block scripts %}{% endblock %}
 </body>
 </html>
