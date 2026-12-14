@@ -1,0 +1,31 @@
+{% load static %}
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#243b53">
+  <title>{% block title %}Inicio{% endblock %} · Tienda</title>
+  <link rel="stylesheet" href="{% static 'css/styles.css' %}">
+  {% block extra_css %}{% endblock %}
+</head>
+<body>
+  {% comment %}
+    Plantilla compartida del sistema (guía de estilos, sección 10).
+    La navegación lateral común se incorpora en una etapa posterior,
+    junto con el dashboard. Mientras tanto, ventas/base.html sigue vigente
+    para las pantallas de productos y ventas.
+  {% endcomment %}
+  <main class="main-content">
+    <div class="content-wrap">
+      {% if messages %}
+        <div class="messages" aria-live="polite">
+          {% for message in messages %}<div class="alert alert--{{ message.tags|default:'info' }}">{{ message }}</div>{% endfor %}
+        </div>
+      {% endif %}
+      {% block content %}{% endblock %}
+    </div>
+  </main>
+  {% block scripts %}{% endblock %}
+</body>
+</html>
