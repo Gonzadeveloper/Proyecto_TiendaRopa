@@ -59,7 +59,9 @@
       </nav>
 
       {% comment %}
-        Pie de la barra: usuario actual. Login y logout se agregan en una etapa posterior.
+        Pie de la barra: usuario actual y botón para cerrar sesión.
+        El logout es un formulario POST con token CSRF (no un enlace): LogoutView
+        no acepta GET, así otra página no puede cerrar la sesión con un link.
       {% endcomment %}
       <div class="sidebar-footer">
         <span class="avatar" aria-hidden="true">{% if request.user.is_authenticated %}{{ request.user.username|first|upper }}{% else %}?{% endif %}</span>
@@ -67,6 +69,15 @@
           <strong>{% if request.user.is_authenticated %}{{ request.user.get_full_name|default:request.user.username }}{% else %}Sin sesión{% endif %}</strong>
           <small>{% if request.user.is_authenticated %}Sesión activa{% else %}Gestión de tienda{% endif %}</small>
         </span>
+        {% if request.user.is_authenticated %}
+          <form class="logout-form" method="post" action="{% url 'logout' %}">
+            {% csrf_token %}
+            <button type="submit" class="logout-button" title="Cerrar sesión">
+              <svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="m16 17 5-5-5-5M21 12H9"/></svg>
+              <span class="logout-text">Salir</span>
+            </button>
+          </form>
+        {% endif %}
       </div>
     </aside>
 

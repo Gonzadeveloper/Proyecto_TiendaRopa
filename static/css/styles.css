@@ -8,8 +8,9 @@
  *   3. Estructura (app-shell, barra lateral, contenido)
  *   4. Navegación
  *   5. Mensajes
- *   6. Adaptación a pantallas chicas
- *   7. Movimiento reducido
+ *   6. Sesión (pantalla de login y botón "Salir")
+ *   7. Adaptación a pantallas chicas
+ *   8. Movimiento reducido
  */
 
 /* 1. Tokens ---------------------------------------------------------------- */
@@ -327,7 +328,120 @@ a.nav-link:hover {
   color: var(--color-danger);
 }
 
-/* 6. Pantallas chicas (sección 5: menú compacto que no tape el contenido) -- */
+/* 6. Sesión ---------------------------------------------------------------- */
+
+/* Botón "Salir" del pie de la barra lateral (formulario POST de logout). */
+.logout-form {
+  margin: 0 0 0 auto;
+}
+
+.logout-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 34px;
+  padding: 0 10px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-control);
+  background: transparent;
+  color: #4B5F73;
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.logout-button:hover {
+  border-color: rgb(36 59 83 / 13%);
+  background: rgb(255 255 255 / 55%);
+  color: var(--color-primary);
+}
+
+/* Pantalla de login: tarjeta centrada sobre el fondo general. */
+.auth-page {
+  display: grid;
+  min-height: 100vh;
+  padding: 24px 16px;
+  place-items: center;
+}
+
+.auth-card {
+  width: 100%;
+  max-width: 400px;
+  padding: 32px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-card);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-card);
+}
+
+.auth-brand {
+  margin-bottom: 24px;
+  padding: 0;
+}
+
+.auth-title {
+  margin: 0;
+  color: var(--color-primary);
+  font-size: 22px;
+}
+
+.auth-subtitle {
+  margin: 4px 0 20px;
+  color: var(--color-muted);
+  font-size: 14px;
+}
+
+.auth-card .alert {
+  margin-bottom: 16px;
+}
+
+.auth-form {
+  display: grid;
+  gap: 16px;
+}
+
+/* Etiqueta arriba del campo (sección 6, "Formularios"). */
+.auth-field label {
+  display: block;
+  margin-bottom: 6px;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.auth-field input {
+  width: 100%;
+  min-height: 40px;
+  padding: 8px 12px;
+  border: 1px solid var(--color-border);
+  border-radius: 6px;
+  background: var(--color-surface);
+  color: var(--color-text);
+}
+
+.field-error {
+  margin: 6px 0 0;
+  color: var(--color-danger);
+  font-size: 13px;
+}
+
+/* Botón primario (sección 6, "Botones"): una sola acción principal. */
+.auth-submit {
+  min-height: 42px;
+  margin-top: 4px;
+  padding: 0 18px;
+  border: 0;
+  border-radius: var(--radius-control);
+  background: var(--color-accent);
+  color: #fff;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.auth-submit:hover {
+  background: #AD5B3D;
+}
+
+/* 7. Pantallas chicas (sección 5: menú compacto que no tape el contenido) -- */
 
 @media (max-width: 768px) {
   /* Una sola columna: la barra pasa arriba como encabezado. */
@@ -371,7 +485,23 @@ a.nav-link:hover {
     border-bottom-color: var(--color-accent);
   }
 
+  /* El pie de la barra se muestra compacto arriba a la derecha (inicial del
+     usuario + "Salir"), para que se pueda cerrar sesión también en el celular. */
+  .sidebar {
+    position: relative;
+  }
+
   .sidebar-footer {
+    position: absolute;
+    top: 12px;
+    right: 16px;
+    gap: 8px;
+    margin: 0;
+    padding: 0;
+    border-top: 0;
+  }
+
+  .sidebar-user {
     display: none;
   }
 
@@ -380,7 +510,7 @@ a.nav-link:hover {
   }
 }
 
-/* 7. Movimiento reducido (sección 8) -------------------------------------- */
+/* 8. Movimiento reducido (sección 8) -------------------------------------- */
 
 @media (prefers-reduced-motion: reduce) {
   *,

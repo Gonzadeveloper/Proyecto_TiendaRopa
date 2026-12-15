@@ -21,4 +21,6 @@ urlpatterns = [
     path("admin/", admin.site.urls),
     path("productos/", include("productos.urls")),
     path("ventas/", include("ventas.urls")),
+    # Inicio y cierre de sesión: /login/ y /logout/.
+    path("", include("usuarios.urls")),
 ]
