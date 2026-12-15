@@ -1,5 +1,7 @@
-{% extends 'ventas/base.html' %}
+{% extends 'base.html' %}
+{% load static %}
 {% block title %}Historial de ventas{% endblock %}
+{% block extra_css %}<link rel="stylesheet" href="{% static 'ventas/css/ventas.css' %}">{% endblock %}
 {% block content %}
 <header class="page-header">
   <div><p class="eyebrow">Operaciones</p><h1>Historial de ventas</h1><p>Consultá las operaciones registradas en el local.</p></div>

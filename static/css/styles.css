@@ -60,6 +60,15 @@ a {
   color: var(--color-accent);
 }
 
+/* Los controles de formulario no heredan la fuente por defecto: la forzamos
+   para que usen la tipografía de la guía (sección 3). */
+button,
+input,
+select,
+textarea {
+  font: inherit;
+}
+
 /* Foco visible para teclado (sección 8): se reemplaza el outline, no se elimina. */
 :focus-visible {
   outline: 3px solid rgb(196 106 74 / 45%);
@@ -111,6 +120,10 @@ a {
   gap: 12px;
   padding: 0 8px;
   color: var(--color-primary);
+  text-decoration: none;
+}
+
+.brand:hover {
   text-decoration: none;
 }
 
@@ -226,9 +239,12 @@ a {
   text-decoration: none;
 }
 
+/* text-decoration: none también en hover, para que un "a:hover { underline }"
+   del CSS propio de una pantalla no subraye el menú. */
 a.nav-link:hover {
   background: rgb(255 255 255 / 55%);
   color: var(--color-primary);
+  text-decoration: none;
 }
 
 /* Sección activa (sección 5): superficie blanca, indicador de acento y semibold. */
