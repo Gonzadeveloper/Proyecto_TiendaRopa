@@ -54,6 +54,10 @@ MIDDLEWARE = [
     # Va después de AuthenticationMiddleware porque necesita request.user.
     'django.contrib.auth.middleware.LoginRequiredMiddleware',
     'django.contrib.messages.middleware.MessageMiddleware',
+    # Permisos por rol (Administrador / Empleado) en productos y ventas.
+    # Va después de LoginRequiredMiddleware (primero se exige sesión) y de
+    # MessageMiddleware (la página 403 usa base.html, que muestra mensajes).
+    'usuarios.middleware.PermisosPorRolMiddleware',
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
 ]
 
@@ -72,6 +76,8 @@ TEMPLATES = [
                 'django.contrib.messages.context_processors.messages',
                 # Sección activa del menú lateral (templates/base.html).
                 'usuarios.context_processors.navegacion',
+                # Rol del usuario (Superusuario / Administrador / Empleado).
+                'usuarios.context_processors.rol',
             ],
         },
     },

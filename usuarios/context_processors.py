@@ -35,3 +35,18 @@ def navegacion(request):
         seccion = app if app in ('productos', 'ventas') else None
 
     return {'seccion_activa': seccion}
+
+
+def rol(request):
+    """Nombre del rol del usuario actual, para mostrarlo en la barra lateral.
+
+    Devuelve 'rol_usuario': 'Superusuario', el nombre de su grupo (por ejemplo
+    'Administrador' o 'Empleado'), o None si no tiene sesión ni grupo.
+    """
+    usuario = getattr(request, 'user', None)
+    if usuario is None or not usuario.is_authenticated:
+        return {'rol_usuario': None}
+    if usuario.is_superuser:
+        return {'rol_usuario': 'Superusuario'}
+    grupos = ', '.join(usuario.groups.order_by('name').values_list('name', flat=True))
+    return {'rol_usuario': grupos or None}

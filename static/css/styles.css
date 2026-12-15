@@ -8,7 +8,7 @@
  *   3. Estructura (app-shell, barra lateral, contenido)
  *   4. Navegación
  *   5. Mensajes
- *   6. Sesión (pantalla de login y botón "Salir")
+ *   6. Sesión (pantalla de login, botón "Salir" y página 403)
  *   7. Adaptación a pantallas chicas
  *   8. Movimiento reducido
  */
@@ -439,6 +439,40 @@ a.nav-link:hover {
 
 .auth-submit:hover {
   background: #AD5B3D;
+}
+
+/* Página 403 "No tenés permiso" (templates/403.html). */
+.error-card {
+  max-width: 560px;
+  padding: 32px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-card);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-card);
+}
+
+.error-code {
+  margin: 0 0 4px;
+  color: var(--color-danger);
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: .06em;
+  text-transform: uppercase;
+}
+
+.error-title {
+  margin: 0 0 8px;
+  color: var(--color-primary);
+  font-size: 22px;
+}
+
+.error-text {
+  margin: 0 0 20px;
+  color: var(--color-muted);
+}
+
+.error-link {
+  font-weight: 600;
 }
 
 /* 7. Pantallas chicas (sección 5: menú compacto que no tape el contenido) -- */
