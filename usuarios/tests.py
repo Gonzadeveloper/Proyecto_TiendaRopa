@@ -925,9 +925,9 @@ class DashboardTests(DatosMixin, TestCase):
         Venta.objects.filter(pk=venta.pk).update(fecha=fecha)
         return Venta.objects.get(pk=venta.pk)
 
-    def abrir_dashboard(self):
-        """GET / con la hora fijada en AHORA (solo durante el pedido)."""
-        with mock.patch('django.utils.timezone.now', return_value=AHORA):
+    def abrir_dashboard(self, ahora=AHORA):
+        """GET / con la hora fijada en `ahora` (por defecto AHORA), solo durante el pedido."""
+        with mock.patch('django.utils.timezone.now', return_value=ahora):
             return self.client.get('/')
 
     # -- Acceso ------------------------------------------------------------------
@@ -1073,11 +1073,121 @@ class DashboardTests(DatosMixin, TestCase):
         for funcion in (hoy, mes, top):
             funcion.assert_called_once_with(AHORA)
 
+    @staticmethod
+    def fila_de_stock(variante, chip_clase, chip_texto):
+        """HTML esperado de una fila del panel de stock bajo (se compara con html=True)."""
+        return (
+            '<li class="dash-stock__item">'
+            '<div class="dash-stock__info">'
+            f'<span class="dash-stock__name">{variante.producto.nombre}</span>'
+            f'<span class="dash-stock__variant">Talle {variante.talle} · {variante.color}</span>'
+            '</div>'
+            f'<span class="dash-stock__qty">{variante.stock} u.</span>'
+            f'<span class="dash-chip {chip_clase}">{chip_texto}</span>'
+            '</li>'
+        )
+
     def test_la_plantilla_muestra_los_datos(self):
         self.entrar(self.empleado)
         respuesta = self.abrir_dashboard()
-        self.assertContains(respuesta, 'Importe: $600,00 · Unidades: 3')
-        self.assertContains(respuesta, 'Importe: $1100,00 · Ventas: 3')
-        self.assertContains(respuesta, 'Remera lisa: 3 u.')
-        self.assertContains(respuesta, 'Stock bajo (1)')
-        self.assertContains(respuesta, f'Venta #{self.venta_hoy_2.pk}')
+        html = respuesta.content.decode()
+
+        # A. Tarjetas: importes con dos decimales y formato local.
+        self.assertContains(respuesta, '<p class="dash-kpi__value">$600,00</p>', html=True)
+        self.assertContains(respuesta, '<p class="dash-kpi__value">$1100,00</p>', html=True)
+        # Debajo de cada importe: unidades de hoy y cantidad de ventas del mes.
+        self.assertContains(
+            respuesta,
+            '<p class="dash-kpi__detail"><strong>3</strong> unidades vendidas</p>',
+            html=True,
+        )
+        self.assertContains(
+            respuesta,
+            '<p class="dash-kpi__detail"><strong>3</strong> ventas realizadas</p>',
+            html=True,
+        )
+
+        # B. Ranking: el producto más vendido, con sus unidades.
+        self.assertContains(
+            respuesta, '<span class="dash-ranking__name">Remera lisa</span>', html=True
+        )
+        self.assertContains(respuesta, '<span class="dash-ranking__units">3 u.</span>', html=True)
+
+        # C. Stock 0: chip "Agotado" en la fila de esa variante.
+        self.assertContains(
+            respuesta,
+            self.fila_de_stock(self.variante_vacia, 'dash-chip--danger', 'Agotado'),
+            html=True,
+        )
+        # En estos datos no hay variantes con stock entre 1 y el límite.
+        self.assertNotContains(respuesta, 'dash-chip--warning')
+        # Encabezado del panel: cantidad total de variantes con stock bajo.
+        self.assertContains(
+            respuesta, '<span class="dash-panel__meta">1 variante</span>', html=True
+        )
+
+        # D. Últimas ventas: las cuatro, de la más reciente a la más vieja,
+        # cada una con su enlace al detalle.
+        ventas = (self.venta_hoy_2, self.venta_hoy_1, self.venta_mes, self.venta)
+        for venta in ventas:
+            self.assertContains(respuesta, f'<td class="dash-strong">#{venta.pk}</td>', html=True)
+            self.assertContains(respuesta, f'href="/ventas/{venta.pk}/"')
+        posiciones = [html.index(f'<td class="dash-strong">#{venta.pk}</td>') for venta in ventas]
+        self.assertEqual(posiciones, sorted(posiciones))
+
+    def test_las_fechas_de_la_plantilla_salen_del_ahora_de_la_vista(self):
+        """Subtítulo y enlaces a Ventas usan el MISMO `ahora` que los indicadores.
+
+        Las fechas se muestran en hora argentina. Los casos incluyen el límite
+        entre dos días: 23:59 del 30/06 en Argentina ya es 01/07 en UTC.
+        """
+        casos = [
+            # (ahora, subtítulo, desde/hasta de "hoy", desde/hasta de "mes")
+            (AHORA, '18/06/2025, 15:00',
+             ('2025-06-18', '2025-06-18'), ('2025-06-01', '2025-06-18')),
+            # 30/06 23:59 en Argentina = 01/07 02:59 en UTC: sigue siendo junio.
+            (datetime(2025, 7, 1, 2, 59, tzinfo=UTC), '30/06/2025, 23:59',
+             ('2025-06-30', '2025-06-30'), ('2025-06-01', '2025-06-30')),
+            # 01/07 00:00 en Argentina = 01/07 03:00 en UTC: empieza julio.
+            (datetime(2025, 7, 1, 3, 0, tzinfo=UTC), '01/07/2025, 00:00',
+             ('2025-07-01', '2025-07-01'), ('2025-07-01', '2025-07-01')),
+        ]
+        self.entrar(self.empleado)
+        for ahora, subtitulo, hoy, mes in casos:
+            with self.subTest(ahora=ahora.isoformat()):
+                respuesta = self.abrir_dashboard(ahora)
+                self.assertEqual(respuesta.context['ahora'], ahora)
+                self.assertContains(respuesta, f'Ventas y existencias al {subtitulo} h.')
+                self.assertContains(
+                    respuesta, f'href="/ventas/?desde={hoy[0]}&amp;hasta={hoy[1]}"'
+                )
+                self.assertContains(
+                    respuesta, f'href="/ventas/?desde={mes[0]}&amp;hasta={mes[1]}"'
+                )
+
+    def test_el_stock_bajo_se_distingue_del_agotado(self):
+        """Stock entre 1 y el límite: chip "Stock bajo". Stock 0: chip "Agotado"."""
+        stock_uno = VarianteProducto.objects.create(
+            producto=self.producto, codigo='RL-L-R', talle='L', color='Rojo', stock=1,
+        )
+        stock_en_limite = VarianteProducto.objects.create(
+            producto=self.buzo, codigo='BZ-XL', talle='XL', color='Azul', stock=STOCK_BAJO_LIMITE,
+        )
+        self.entrar(self.empleado)
+        respuesta = self.abrir_dashboard()
+
+        for variante in (stock_uno, stock_en_limite):
+            with self.subTest(stock=variante.stock):
+                self.assertContains(
+                    respuesta,
+                    self.fila_de_stock(variante, 'dash-chip--warning', 'Stock bajo'),
+                    html=True,
+                )
+        # La agotada conserva su chip rojo.
+        self.assertContains(
+            respuesta,
+            self.fila_de_stock(self.variante_vacia, 'dash-chip--danger', 'Agotado'),
+            html=True,
+        )
+        self.assertContains(respuesta, 'dash-chip--warning', count=2)
+        self.assertContains(respuesta, 'dash-chip--danger', count=1)

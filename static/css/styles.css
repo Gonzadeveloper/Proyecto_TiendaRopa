@@ -11,6 +11,7 @@
  *   6. Sesión (pantalla de login, botón "Salir" y página 403)
  *   7. Adaptación a pantallas chicas
  *   8. Movimiento reducido
+ *   9. Dashboard (usuarios/templates/usuarios/dashboard.html, clases dash-*)
  */
 
 /* 1. Tokens ---------------------------------------------------------------- */
@@ -552,5 +553,436 @@ a.nav-link:hover {
   *::after {
     scroll-behavior: auto !important;
     transition-duration: .01ms !important;
+  }
+}
+
+/* 9. Dashboard ------------------------------------------------------------- */
+/* Todas las clases empiezan con "dash-" y cuelgan de .dash: no afectan otras
+   pantallas. Reproducen el aspecto de las tablas y chips de Ventas usando los
+   tokens de la sección 1. */
+
+.dash {
+  display: grid;
+  gap: 24px;
+}
+
+/* Encabezado de página */
+.dash-header {
+  margin-bottom: 2px;
+}
+
+.dash-eyebrow {
+  margin: 0 0 8px;
+  color: var(--color-accent);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: .13em;
+  text-transform: uppercase;
+}
+
+.dash-title {
+  margin: 0;
+  color: var(--color-primary);
+  font-size: clamp(23px, 2.5vw, 28px);
+  letter-spacing: -.03em;
+  line-height: 1.2;
+}
+
+.dash-subtitle {
+  margin: 8px 0 0;
+  color: var(--color-muted);
+  font-size: 14px;
+}
+
+/* Enlace de navegación secundaria (sección 6, "Botones": enlace) */
+.dash-link {
+  color: var(--color-accent);
+  font-size: 13px;
+  font-weight: 600;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.dash-link:hover {
+  text-decoration: underline;
+}
+
+/* A. Tarjetas de resumen: mismo alto, padding y jerarquía (sección 6) */
+.dash-kpis {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.dash-kpi {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 22px 24px;
+  border: 1px solid var(--color-border);
+  border-top: 3px solid var(--color-accent);
+  border-radius: var(--radius-card);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-card);
+}
+
+.dash-kpi__label {
+  margin: 0;
+  color: var(--color-muted);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+}
+
+.dash-kpi__value {
+  margin: 0;
+  color: var(--color-primary);
+  font-size: clamp(26px, 3vw, 34px);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -.02em;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+
+.dash-kpi__detail {
+  margin: 0;
+  color: #4B5F73;
+  font-size: 14px;
+}
+
+.dash-kpi__detail strong {
+  color: var(--color-primary);
+}
+
+.dash-kpi .dash-link {
+  align-self: flex-start;
+  margin-top: auto;
+  padding-top: 8px;
+}
+
+/* Paneles (sección 4: dos columnas en escritorio, apilados en móvil) */
+.dash-panels {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+  align-items: start;
+}
+
+.dash-panel {
+  min-width: 0;
+  padding: 20px 22px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-card);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-card);
+}
+
+.dash-panel__header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+
+.dash-panel__title {
+  margin: 0;
+  color: var(--color-primary);
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.dash-panel__meta {
+  color: var(--color-muted);
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.dash-panel__footer {
+  display: inline-block;
+  margin-top: 14px;
+}
+
+/* Estado vacío (sección 11: siempre hay un mensaje cuando no hay datos) */
+.dash-empty {
+  margin: 0;
+  padding: 28px 16px;
+  border-radius: 10px;
+  background: #F8FAFB;
+  color: var(--color-muted);
+  font-size: 13px;
+  text-align: center;
+}
+
+.dash-empty strong {
+  display: block;
+  margin-bottom: 4px;
+  color: var(--color-primary);
+  font-size: 14px;
+}
+
+/* B. Ranking de productos más vendidos */
+.dash-ranking {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.dash-ranking__item {
+  display: grid;
+  grid-template-columns: 28px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 0;
+  border-bottom: 1px solid #EDF0F3;
+}
+
+.dash-ranking__item:last-child {
+  border-bottom: 0;
+}
+
+.dash-ranking__pos {
+  display: grid;
+  width: 28px;
+  height: 28px;
+  place-items: center;
+  border-radius: 50%;
+  background: #EDF2F7;
+  color: var(--color-primary);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.dash-ranking__item:first-child .dash-ranking__pos {
+  background: var(--color-accent);
+  color: #fff;
+}
+
+.dash-ranking__info {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+}
+
+.dash-ranking__name {
+  overflow: hidden;
+  color: var(--color-primary);
+  font-size: 14px;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Barra proporcional a las unidades del primero (decorativa: el número va al lado). */
+.dash-bar {
+  display: block;
+  height: 6px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: #EDF2F7;
+}
+
+.dash-bar__fill {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: rgb(196 106 74 / 70%);
+}
+
+.dash-ranking__units {
+  color: var(--color-primary);
+  font-size: 14px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+/* C. Stock bajo */
+.dash-stock {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.dash-stock__item {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 0;
+  border-bottom: 1px solid #EDF0F3;
+}
+
+.dash-stock__item:last-child {
+  border-bottom: 0;
+}
+
+.dash-stock__info {
+  display: grid;
+  min-width: 0;
+}
+
+.dash-stock__name {
+  overflow: hidden;
+  color: var(--color-primary);
+  font-size: 14px;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.dash-stock__variant {
+  color: var(--color-muted);
+  font-size: 12px;
+}
+
+.dash-stock__qty {
+  color: var(--color-primary);
+  font-size: 14px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  white-space: nowrap;
+}
+
+/* Chips de estado (sección 6, "Etiquetas de estado"): fondo suave, píldora y texto. */
+.dash-chip {
+  display: inline-flex;
+  justify-self: start;
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.dash-chip--warning {
+  background: var(--color-warning-bg);
+  color: var(--color-warning);
+}
+
+.dash-chip--danger {
+  background: var(--color-danger-bg);
+  color: var(--color-danger);
+}
+
+/* D. Tabla de últimas ventas (sección 6, "Tablas") */
+/* position: relative contiene al texto oculto .dash-sr-only (absoluto): sin
+   esto se escapa del recorte y ensancha la página en celulares. */
+.dash-table-wrap {
+  position: relative;
+  overflow-x: auto;
+}
+
+.dash-table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+}
+
+.dash-table th {
+  padding: 11px 14px;
+  background: #F4F6F8;
+  color: var(--color-muted);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: .07em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.dash-table th:first-child {
+  border-radius: 6px 0 0 6px;
+}
+
+.dash-table th:last-child {
+  border-radius: 0 6px 6px 0;
+}
+
+.dash-table td {
+  padding: 13px 14px;
+  border-bottom: 1px solid #EDF0F3;
+  color: #40556B;
+  font-size: 14px;
+  white-space: nowrap;
+}
+
+.dash-table tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+.dash-table tbody tr:hover {
+  background: #FBFCFD;
+}
+
+.dash-num {
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.dash-strong {
+  color: var(--color-primary) !important;
+  font-weight: 700;
+}
+
+.dash-muted {
+  color: var(--color-muted);
+  font-size: 12px;
+}
+
+.dash-actions {
+  text-align: right;
+}
+
+/* Texto solo para lectores de pantalla. */
+.dash-sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* Tablets: los paneles se apilan. */
+@media (max-width: 1024px) {
+  .dash-panels {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* Celulares: tarjetas apiladas y menos padding. La tabla se desplaza en horizontal. */
+@media (max-width: 600px) {
+  .dash {
+    gap: 16px;
+  }
+
+  .dash-kpis {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+  }
+
+  .dash-kpi {
+    padding: 18px;
+  }
+
+  .dash-panel {
+    padding: 16px;
+  }
+
+  .dash-panel__header {
+    flex-wrap: wrap;
+  }
+
+  .dash-table th,
+  .dash-table td {
+    padding-right: 10px;
+    padding-left: 10px;
   }
 }

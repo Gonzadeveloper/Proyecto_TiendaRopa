@@ -51,8 +51,11 @@ def dashboard(request):
         raise PermissionDenied('No tenés permiso para ver el resumen.')
     # Se toma la hora UNA sola vez: así "hoy", "este mes" y el top 5 se
     # calculan sobre el mismo instante, aunque el pedido pase la medianoche.
+    # La plantilla también usa este valor (fecha del subtítulo y filtros de
+    # los enlaces a Ventas), para que todo corresponda al mismo día.
     ahora = timezone.now()
     contexto = {
+        'ahora': ahora,
         'ventas_hoy': indicadores.ventas_de_hoy(ahora),
         'ventas_mes': indicadores.ventas_del_mes(ahora),
         'productos_mas_vendidos': indicadores.productos_mas_vendidos(ahora),
