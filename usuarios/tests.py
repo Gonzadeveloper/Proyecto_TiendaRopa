@@ -5,6 +5,7 @@ Django crea una base de datos TEMPORAL, aplica todas las migraciones (incluida
 usuarios/migrations/0001_crear_grupos.py) y la borra al terminar: db.sqlite3
 no se toca.
 """
+from datetime import UTC, datetime
 from decimal import Decimal
 from unittest import mock
 
@@ -12,11 +13,14 @@ from django.contrib.auth.models import Group, Permission, User
 from django.http import HttpResponse
 from django.test import TestCase, override_settings
 from django.urls import get_resolver, include, path
+from django.utils import timezone
 
-from productos.models import Categoria, MovimientoStock, Producto, VarianteProducto
-from ventas.models import Venta
+from productos.models import (
+    STOCK_BAJO_LIMITE, Categoria, MovimientoStock, Producto, VarianteProducto,
+)
+from ventas.models import DetalleVenta, Venta
 
-from . import permisos
+from . import indicadores, permisos
 from .permisos import (
     ADMINISTRADOR, APPS_CONTROLADAS, EMPLEADO, PERMISOS_POR_GRUPO, PERMISOS_POR_VISTA,
 )
@@ -577,3 +581,296 @@ class AutenticacionYAdminTests(DatosMixin, TestCase):
         self.assertEqual(self.client.get('/admin/auth/user/').status_code, 403)
         self.assertEqual(self.client.get(f'/admin/auth/user/{self.admin.id}/change/').status_code, 403)
         self.assertEqual(self.client.get('/admin/auth/group/').status_code, 403)
+
+
+# ---------------------------------------------------------------------------
+# 7. Indicadores del dashboard (usuarios/indicadores.py)
+# ---------------------------------------------------------------------------
+
+def hora_local(anio, mes, dia, hora=0, minuto=0, segundo=0):
+    """Fecha y hora en hora argentina (America/Argentina/Buenos_Aires)."""
+    return timezone.make_aware(
+        datetime(anio, mes, dia, hora, minuto, segundo), timezone.get_default_timezone()
+    )
+
+
+# Momento fijo para los tests: 18 de junio de 2025, 15:00 hora argentina.
+# Así los resultados no dependen del día en que se ejecuten.
+AHORA = hora_local(2025, 6, 18, 15)
+
+
+class IndicadoresTests(TestCase):
+
+    @classmethod
+    def setUpTestData(cls):
+        cls.categoria = Categoria.objects.create(nombre='Ropa')
+        cls.remera = Producto.objects.create(
+            nombre='Remera', categoria=cls.categoria,
+            precio_compra=Decimal('50'), precio_venta=Decimal('100'),
+        )
+        cls.buzo = Producto.objects.create(
+            nombre='Buzo', categoria=cls.categoria,
+            precio_compra=Decimal('150'), precio_venta=Decimal('300'),
+        )
+        # Stock alto: estas variantes NO están en stock bajo.
+        cls.remera_m = VarianteProducto.objects.create(
+            producto=cls.remera, codigo='R-M', talle='M', color='Negro', stock=50,
+        )
+        cls.remera_l = VarianteProducto.objects.create(
+            producto=cls.remera, codigo='R-L', talle='L', color='Negro', stock=50,
+        )
+        cls.buzo_m = VarianteProducto.objects.create(
+            producto=cls.buzo, codigo='B-M', talle='M', color='Gris', stock=50,
+        )
+        cls.vendedor = User.objects.create_user('vendedor', password=CLAVE)
+
+    # -- Ayudantes -----------------------------------------------------------
+
+    def registrar_venta(self, fecha, lineas, total=None):
+        """Crea una venta con sus detalles y le fija la fecha.
+
+        `lineas` es una lista de (variante, cantidad). Venta.fecha usa
+        auto_now_add, así que la fecha se corrige después con update().
+        """
+        if total is None:
+            total = sum(
+                (v.producto.precio_venta * cantidad for v, cantidad in lineas), Decimal('0.00')
+            )
+        venta = Venta.objects.create(medio_pago='efectivo', total=total, usuario=self.vendedor)
+        for variante, cantidad in lineas:
+            DetalleVenta.objects.create(
+                venta=venta, variante=variante, cantidad=cantidad,
+                precio_unitario=variante.producto.precio_venta,
+            )
+        Venta.objects.filter(pk=venta.pk).update(fecha=fecha)
+        return venta
+
+    def crear_producto(self, nombre, activo=True):
+        return Producto.objects.create(
+            nombre=nombre, categoria=self.categoria, activo=activo,
+            precio_compra=Decimal('10'), precio_venta=Decimal('20'),
+        )
+
+    def crear_variante(self, producto, codigo, stock, archivada=False):
+        return VarianteProducto.objects.create(
+            producto=producto, codigo=codigo, talle='U', color='Único',
+            stock=stock, archivada=archivada,
+        )
+
+    # -- Rangos de fecha -------------------------------------------------------
+
+    def test_rangos_en_hora_argentina(self):
+        self.assertEqual(
+            indicadores.rango_de_hoy(AHORA), (hora_local(2025, 6, 18), hora_local(2025, 6, 19))
+        )
+        self.assertEqual(
+            indicadores.rango_del_mes(AHORA), (hora_local(2025, 6, 1), hora_local(2025, 7, 1))
+        )
+        # Las 00:00 en Argentina (UTC-3) son las 03:00 en UTC.
+        inicio, _ = indicadores.rango_de_hoy(AHORA)
+        self.assertEqual(inicio, datetime(2025, 6, 18, 3, tzinfo=UTC))
+
+    def test_hoy_se_calcula_en_hora_argentina_y_no_en_utc(self):
+        """A la 01:30 UTC del 19 todavía es el 18 a las 22:30 en Argentina."""
+        ahora = datetime(2025, 6, 19, 1, 30, tzinfo=UTC)
+        self.assertEqual(
+            indicadores.rango_de_hoy(ahora), (hora_local(2025, 6, 18), hora_local(2025, 6, 19))
+        )
+
+    def test_rango_del_mes_en_diciembre_pasa_al_anio_siguiente(self):
+        self.assertEqual(
+            indicadores.rango_del_mes(hora_local(2025, 12, 10, 12)),
+            (hora_local(2025, 12, 1), hora_local(2026, 1, 1)),
+        )
+
+    # -- Sin datos -------------------------------------------------------------
+
+    def test_sin_datos_todo_da_cero(self):
+        hoy = indicadores.ventas_de_hoy(AHORA)
+        self.assertEqual(hoy, {'importe': Decimal('0.00'), 'unidades': 0})
+        self.assertIsInstance(hoy['importe'], Decimal)
+        mes = indicadores.ventas_del_mes(AHORA)
+        self.assertEqual(mes, {'importe': Decimal('0.00'), 'cantidad': 0})
+        self.assertIsInstance(mes['importe'], Decimal)
+        self.assertEqual(indicadores.productos_mas_vendidos(AHORA), [])
+        self.assertEqual(indicadores.ultimas_ventas(), [])
+        self.assertEqual(indicadores.stock_bajo(), {'cantidad': 0, 'variantes': []})
+
+    # -- 1. Ventas de hoy --------------------------------------------------------
+
+    def test_ventas_de_hoy_respeta_los_limites_del_dia(self):
+        self.registrar_venta(hora_local(2025, 6, 17, 23, 59, 59), [(self.remera_m, 1)])  # ayer
+        self.registrar_venta(hora_local(2025, 6, 18, 0, 0, 0), [(self.remera_m, 2)])     # hoy
+        self.registrar_venta(hora_local(2025, 6, 18, 23, 59, 59), [(self.buzo_m, 3)])    # hoy
+        self.registrar_venta(hora_local(2025, 6, 19, 0, 0, 0), [(self.buzo_m, 4)])       # mañana
+        self.assertEqual(
+            indicadores.ventas_de_hoy(AHORA),
+            {'importe': Decimal('1100.00'), 'unidades': 5},  # 2×100 + 3×300
+        )
+
+    def test_ventas_de_hoy_usa_la_hora_argentina(self):
+        # 22:00 del 18 en Argentina = 01:00 del 19 en UTC: es de HOY.
+        self.registrar_venta(datetime(2025, 6, 19, 1, 0, tzinfo=UTC), [(self.remera_m, 1)])
+        # 23:30 del 17 en Argentina = 02:30 del 18 en UTC: es de AYER.
+        self.registrar_venta(datetime(2025, 6, 18, 2, 30, tzinfo=UTC), [(self.buzo_m, 1)])
+        self.assertEqual(
+            indicadores.ventas_de_hoy(AHORA), {'importe': Decimal('100.00'), 'unidades': 1}
+        )
+
+    def test_varias_lineas_no_duplican_el_importe(self):
+        """Una venta de 3 líneas suma su total UNA vez y todas sus unidades."""
+        self.registrar_venta(
+            hora_local(2025, 6, 18, 10),
+            [(self.remera_m, 2), (self.remera_l, 1), (self.buzo_m, 1)],  # total 600
+        )
+        self.assertEqual(
+            indicadores.ventas_de_hoy(AHORA), {'importe': Decimal('600.00'), 'unidades': 4}
+        )
+        self.assertEqual(
+            indicadores.ventas_del_mes(AHORA), {'importe': Decimal('600.00'), 'cantidad': 1}
+        )
+
+    def test_el_importe_sale_de_venta_total(self):
+        """Decisión D3: se suma Venta.total, no los subtotales de los detalles."""
+        self.registrar_venta(hora_local(2025, 6, 18, 10), [(self.remera_m, 1)],
+                             total=Decimal('999.99'))
+        self.assertEqual(indicadores.ventas_de_hoy(AHORA)['importe'], Decimal('999.99'))
+        self.assertEqual(indicadores.ventas_del_mes(AHORA)['importe'], Decimal('999.99'))
+
+    # -- 2. Ventas del mes ---------------------------------------------------------
+
+    def test_ventas_del_mes_respeta_los_limites_del_mes(self):
+        self.registrar_venta(hora_local(2025, 5, 31, 23, 59, 59), [(self.remera_m, 1)])  # mayo
+        self.registrar_venta(hora_local(2025, 6, 1, 0, 0, 0), [(self.remera_m, 1)])      # junio
+        self.registrar_venta(hora_local(2025, 6, 30, 23, 59, 59), [(self.buzo_m, 1)])    # junio
+        self.registrar_venta(hora_local(2025, 7, 1, 0, 0, 0), [(self.buzo_m, 1)])        # julio
+        self.assertEqual(
+            indicadores.ventas_del_mes(AHORA), {'importe': Decimal('400.00'), 'cantidad': 2}
+        )
+
+    def test_ventas_del_mes_en_diciembre(self):
+        ahora = hora_local(2025, 12, 10, 12)
+        self.registrar_venta(hora_local(2025, 11, 30, 23, 59, 59), [(self.remera_m, 1)])
+        self.registrar_venta(hora_local(2025, 12, 31, 23, 59, 59), [(self.buzo_m, 1)])
+        self.registrar_venta(hora_local(2026, 1, 1, 0, 0, 0), [(self.remera_m, 1)])
+        self.assertEqual(
+            indicadores.ventas_del_mes(ahora), {'importe': Decimal('300.00'), 'cantidad': 1}
+        )
+
+    # -- 3. Productos más vendidos ---------------------------------------------------
+
+    def test_top_suma_las_variantes_de_cada_producto(self):
+        self.registrar_venta(hora_local(2025, 6, 5), [(self.remera_m, 2), (self.buzo_m, 4)])
+        self.registrar_venta(hora_local(2025, 6, 10), [(self.remera_l, 3)])
+        self.assertEqual(indicadores.productos_mas_vendidos(AHORA), [
+            {'producto_id': self.remera.id, 'nombre': 'Remera', 'unidades': 5},
+            {'producto_id': self.buzo.id, 'nombre': 'Buzo', 'unidades': 4},
+        ])
+
+    def test_top_desempata_por_nombre(self):
+        self.registrar_venta(hora_local(2025, 6, 5), [(self.remera_m, 3), (self.buzo_m, 3)])
+        nombres = [fila['nombre'] for fila in indicadores.productos_mas_vendidos(AHORA)]
+        self.assertEqual(nombres, ['Buzo', 'Remera'])
+
+    def test_top_devuelve_como_maximo_cinco(self):
+        lineas = []
+        for i in range(1, 7):  # 6 productos: P1 vende 1 unidad ... P6 vende 6
+            producto = self.crear_producto(f'P{i}')
+            lineas.append((self.crear_variante(producto, f'P{i}', stock=50), i))
+        self.registrar_venta(hora_local(2025, 6, 5), lineas)
+        top = indicadores.productos_mas_vendidos(AHORA)
+        self.assertEqual([f['nombre'] for f in top], ['P6', 'P5', 'P4', 'P3', 'P2'])
+        self.assertEqual([f['unidades'] for f in top], [6, 5, 4, 3, 2])
+
+    def test_top_solo_cuenta_el_mes_actual(self):
+        self.registrar_venta(hora_local(2025, 5, 31, 23, 59, 59), [(self.buzo_m, 10)])
+        self.registrar_venta(hora_local(2025, 7, 1), [(self.buzo_m, 10)])
+        self.registrar_venta(hora_local(2025, 6, 18), [(self.remera_m, 1)])
+        self.assertEqual(indicadores.productos_mas_vendidos(AHORA), [
+            {'producto_id': self.remera.id, 'nombre': 'Remera', 'unidades': 1},
+        ])
+
+    def test_top_incluye_productos_inactivos(self):
+        """Decisión D4: si se vendió este mes, cuenta aunque hoy esté inactivo."""
+        self.registrar_venta(hora_local(2025, 6, 5), [(self.buzo_m, 2)])
+        Producto.objects.filter(pk=self.buzo.pk).update(activo=False)
+        self.assertEqual(indicadores.productos_mas_vendidos(AHORA)[0]['nombre'], 'Buzo')
+
+    # -- 4. Stock bajo -------------------------------------------------------------
+
+    def test_stock_bajo_respeta_limite_estado_y_archivado(self):
+        activo = self.crear_producto('Activo')
+        inactivo = self.crear_producto('Inactivo', activo=False)
+        en_limite = self.crear_variante(activo, 'LIM', stock=STOCK_BAJO_LIMITE)
+        agotada = self.crear_variante(activo, 'CERO', stock=0)
+        self.crear_variante(activo, 'ARRIBA', stock=STOCK_BAJO_LIMITE + 1)
+        self.crear_variante(activo, 'ARCH', stock=1, archivada=True)
+        self.crear_variante(inactivo, 'INACT', stock=1)
+        # Primero la de menos stock (la agotada).
+        self.assertEqual(list(indicadores.variantes_con_stock_bajo()), [agotada, en_limite])
+        self.assertEqual(
+            indicadores.stock_bajo(), {'cantidad': 2, 'variantes': [agotada, en_limite]}
+        )
+
+    def test_stock_bajo_cuenta_todas_y_lista_las_cinco_primeras(self):
+        producto = self.crear_producto('Medias')
+        for numero, stock in enumerate((5, 3, 0, 4, 1, 2, 2)):
+            self.crear_variante(producto, f'M{numero}', stock=stock)
+        resultado = indicadores.stock_bajo()
+        self.assertEqual(resultado['cantidad'], 7)
+        self.assertEqual([v.stock for v in resultado['variantes']], [0, 1, 2, 2, 3])
+
+    def test_stock_bajo_coincide_con_la_pantalla_de_productos(self):
+        """Decisión D5: el filtro se repite en usuarios; este test avisa si se separan."""
+        activo = self.crear_producto('Activo')
+        inactivo = self.crear_producto('Inactivo', activo=False)
+        for numero, stock in enumerate((0, 1, STOCK_BAJO_LIMITE, STOCK_BAJO_LIMITE + 1, 30)):
+            self.crear_variante(activo, f'A{numero}', stock=stock)
+        self.crear_variante(activo, 'ARCH', stock=1, archivada=True)
+        self.crear_variante(inactivo, 'INACT', stock=1)
+
+        administrador = User.objects.create_user('admin_stock', password=CLAVE)
+        administrador.groups.add(Group.objects.get(name=ADMINISTRADOR))
+        self.client.force_login(administrador)
+        pantalla = self.client.get('/productos/stock-bajo/').context['variantes']
+
+        self.assertEqual(set(pantalla), set(indicadores.variantes_con_stock_bajo()))
+        self.assertEqual(indicadores.stock_bajo()['cantidad'], 3)
+
+    # -- 5. Últimas ventas -----------------------------------------------------------
+
+    def test_ultimas_ventas_las_cinco_mas_recientes_por_fecha(self):
+        # Se crean en desorden: el id NO coincide con el orden de las fechas.
+        dias = (3, 9, 1, 7, 5, 8, 2)
+        ventas = {dia: self.registrar_venta(hora_local(2025, 6, dia), [(self.remera_m, 1)])
+                  for dia in dias}
+        resultado = indicadores.ultimas_ventas()
+        self.assertEqual(resultado, [ventas[d] for d in (9, 8, 7, 5, 3)])
+
+    def test_ultimas_ventas_a_igual_fecha_primero_la_ultima_registrada(self):
+        misma_fecha = hora_local(2025, 6, 18, 10)
+        primera = self.registrar_venta(misma_fecha, [(self.remera_m, 1)])
+        segunda = self.registrar_venta(misma_fecha, [(self.remera_m, 1)])
+        self.assertEqual(indicadores.ultimas_ventas(), [segunda, primera])
+
+    # -- Cantidad de consultas -------------------------------------------------------
+
+    def test_cantidad_de_consultas_fija(self):
+        """La cantidad de consultas no crece con la cantidad de ventas o variantes."""
+        producto = self.crear_producto('Medias')
+        for numero in range(8):
+            variante = self.crear_variante(producto, f'Q{numero}', stock=numero)
+            self.registrar_venta(hora_local(2025, 6, 18, 10), [(variante, 1), (self.remera_m, 1)])
+
+        with self.assertNumQueries(2):
+            indicadores.ventas_de_hoy(AHORA)
+        with self.assertNumQueries(1):
+            indicadores.ventas_del_mes(AHORA)
+        with self.assertNumQueries(1):
+            indicadores.productos_mas_vendidos(AHORA)
+        with self.assertNumQueries(2):
+            # Incluye leer el producto de cada variante (select_related).
+            [v.producto.nombre for v in indicadores.stock_bajo()['variantes']]
+        with self.assertNumQueries(1):
+            # Incluye leer el usuario de cada venta (select_related).
+            [venta.usuario for venta in indicadores.ultimas_ventas()]
