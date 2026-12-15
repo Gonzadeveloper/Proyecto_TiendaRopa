@@ -5,14 +5,14 @@ Django crea una base de datos TEMPORAL, aplica todas las migraciones (incluida
 usuarios/migrations/0001_crear_grupos.py) y la borra al terminar: db.sqlite3
 no se toca.
 """
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from decimal import Decimal
 from unittest import mock
 
 from django.contrib.auth.models import Group, Permission, User
 from django.http import HttpResponse
 from django.test import TestCase, override_settings
-from django.urls import get_resolver, include, path
+from django.urls import get_resolver, include, path, reverse
 from django.utils import timezone
 
 from productos.models import (
@@ -874,3 +874,210 @@ class IndicadoresTests(TestCase):
         with self.assertNumQueries(1):
             # Incluye leer el usuario de cada venta (select_related).
             [venta.usuario for venta in indicadores.ultimas_ventas()]
+
+
+# ---------------------------------------------------------------------------
+# 8. Dashboard: vista, ruta "/" y permisos (usuarios/views.py)
+# ---------------------------------------------------------------------------
+
+PERMISOS_DASHBOARD = (
+    'ventas.view_venta', 'ventas.view_detalleventa',
+    'productos.view_producto', 'productos.view_varianteproducto',
+)
+
+
+def permiso(nombre_completo):
+    """Permission a partir de 'app.codename', por ejemplo 'ventas.view_venta'."""
+    app_label, codename = nombre_completo.split('.')
+    return Permission.objects.get(content_type__app_label=app_label, codename=codename)
+
+
+class DashboardTests(DatosMixin, TestCase):
+    """Datos fijos con AHORA = 18/06/2025 15:00 (hora argentina)."""
+
+    @classmethod
+    def setUpTestData(cls):
+        super().setUpTestData()
+        # La venta de DatosMixin (sin detalles, total 0) pasa a mayo: es del mes anterior.
+        Venta.objects.filter(pk=cls.venta.pk).update(fecha=hora_local(2025, 5, 10, 12))
+
+        cls.buzo = Producto.objects.create(
+            nombre='Buzo', categoria=cls.categoria,
+            precio_compra=Decimal('250'), precio_venta=Decimal('500'),
+        )
+        cls.buzo_m = VarianteProducto.objects.create(
+            producto=cls.buzo, codigo='BZ-M', talle='M', color='Gris', stock=20,
+        )
+        # 'Remera lisa' vale 200 (DatosMixin).
+        cls.venta_mes = cls.crear_venta(hora_local(2025, 6, 5, 11), [(cls.buzo_m, 1)])
+        cls.venta_hoy_1 = cls.crear_venta(hora_local(2025, 6, 18, 10), [(cls.variante, 2)])
+        cls.venta_hoy_2 = cls.crear_venta(hora_local(2025, 6, 18, 12), [(cls.variante, 1)])
+
+    @classmethod
+    def crear_venta(cls, fecha, lineas):
+        total = sum((v.producto.precio_venta * c for v, c in lineas), Decimal('0.00'))
+        venta = Venta.objects.create(medio_pago='efectivo', total=total, usuario=cls.empleado)
+        for variante, cantidad in lineas:
+            DetalleVenta.objects.create(
+                venta=venta, variante=variante, cantidad=cantidad,
+                precio_unitario=variante.producto.precio_venta,
+            )
+        Venta.objects.filter(pk=venta.pk).update(fecha=fecha)
+        return Venta.objects.get(pk=venta.pk)
+
+    def abrir_dashboard(self):
+        """GET / con la hora fijada en AHORA (solo durante el pedido)."""
+        with mock.patch('django.utils.timezone.now', return_value=AHORA):
+            return self.client.get('/')
+
+    # -- Acceso ------------------------------------------------------------------
+
+    def test_la_ruta_raiz_es_el_dashboard(self):
+        self.assertEqual(reverse('dashboard'), '/')
+        self.entrar(self.admin)
+        respuesta = self.abrir_dashboard()
+        self.assertEqual(respuesta.status_code, 200)
+        self.assertTemplateUsed(respuesta, 'usuarios/dashboard.html')
+        self.assertTemplateUsed(respuesta, 'base.html')
+
+    def test_entran_administrador_empleado_y_superusuario(self):
+        for usuario in (self.admin, self.empleado, self.superusuario):
+            with self.subTest(usuario=usuario.username):
+                self.entrar(usuario)
+                self.assertEqual(self.abrir_dashboard().status_code, 200)
+
+    def test_usuario_sin_grupo_recibe_403(self):
+        self.entrar(self.sin_grupo)
+        respuesta = self.abrir_dashboard()
+        self.assertEqual(respuesta.status_code, 403)
+        self.assertTemplateUsed(respuesta, '403.html')
+
+    def test_sin_grupo_y_sin_alguno_de_los_permisos_recibe_403(self):
+        """Sin rol y con 3 de los 4 permisos asignados a mano: 403."""
+        for faltante in PERMISOS_DASHBOARD:
+            with self.subTest(falta=faltante):
+                usuario = User.objects.create_user(f'sin-{faltante}', password=CLAVE)
+                usuario.user_permissions.set(
+                    [permiso(p) for p in PERMISOS_DASHBOARD if p != faltante]
+                )
+                self.entrar(usuario)
+                self.assertEqual(self.abrir_dashboard().status_code, 403)
+
+    def test_con_los_cuatro_permisos_pero_sin_grupo_autorizado_recibe_403(self):
+        """Los permisos solos no alcanzan: hace falta ser Administrador o Empleado."""
+        # Los cuatro permisos asignados a mano, sin ningún grupo.
+        a_mano = User.objects.create_user('con-los-cuatro', password=CLAVE)
+        a_mano.user_permissions.set([permiso(p) for p in PERMISOS_DASHBOARD])
+        self.assertTrue(a_mano.has_perms(PERMISOS_DASHBOARD))
+        self.entrar(a_mano)
+        respuesta = self.abrir_dashboard()
+        self.assertEqual(respuesta.status_code, 403)
+        self.assertTemplateUsed(respuesta, '403.html')
+
+        # Los cuatro permisos a través de OTRO grupo (no Administrador ni Empleado).
+        otro_grupo = Group.objects.create(name='Visitantes')
+        otro_grupo.permissions.set([permiso(p) for p in PERMISOS_DASHBOARD])
+        visitante = User.objects.create_user('visitante', password=CLAVE)
+        visitante.groups.add(otro_grupo)
+        self.assertTrue(visitante.has_perms(PERMISOS_DASHBOARD))
+        self.entrar(visitante)
+        self.assertEqual(self.abrir_dashboard().status_code, 403)
+
+    def test_grupo_autorizado_sin_alguno_de_los_permisos_recibe_403(self):
+        """Ser Administrador o Empleado tampoco alcanza si falta un permiso.
+
+        Se le quita un permiso al grupo SOLO dentro de este test: TestCase
+        deshace el cambio al terminar, en la base temporal.
+        """
+        for nombre, usuario in ((ADMINISTRADOR, self.admin), (EMPLEADO, self.empleado)):
+            grupo = Group.objects.get(name=nombre)
+            for faltante in PERMISOS_DASHBOARD:
+                with self.subTest(grupo=nombre, falta=faltante):
+                    grupo.permissions.remove(permiso(faltante))
+                    self.entrar(usuario)
+                    self.assertEqual(self.abrir_dashboard().status_code, 403)
+                    grupo.permissions.add(permiso(faltante))
+            # Con los cuatro permisos de vuelta, entra.
+            self.assertEqual(self.abrir_dashboard().status_code, 200)
+
+    def test_el_superusuario_entra_sin_pertenecer_a_ningun_grupo(self):
+        self.assertFalse(self.superusuario.groups.exists())
+        self.entrar(self.superusuario)
+        self.assertEqual(self.abrir_dashboard().status_code, 200)
+
+    def test_los_grupos_tienen_los_permisos_del_dashboard(self):
+        """El acceso sale de los permisos que YA tienen los grupos: no se agregó ninguno."""
+        for nombre in (ADMINISTRADOR, EMPLEADO):
+            with self.subTest(grupo=nombre):
+                self.assertTrue(set(PERMISOS_DASHBOARD) <= set(PERMISOS_POR_GRUPO[nombre]))
+
+    def test_sin_sesion_redirige_al_login(self):
+        respuesta = self.abrir_dashboard()
+        self.assertRedirects(respuesta, '/login/?next=/', fetch_redirect_response=False)
+
+    # -- Contenido -----------------------------------------------------------------
+
+    def test_el_contexto_tiene_los_cinco_indicadores_con_los_valores_correctos(self):
+        self.entrar(self.empleado)
+        contexto = self.abrir_dashboard().context
+
+        # Hoy: 2×200 + 1×200 = 600 en 3 unidades.
+        self.assertEqual(contexto['ventas_hoy'], {'importe': Decimal('600.00'), 'unidades': 3})
+        # Mes: las dos de hoy + el buzo del 5/6 (500). La de mayo no cuenta.
+        self.assertEqual(contexto['ventas_mes'], {'importe': Decimal('1100.00'), 'cantidad': 3})
+        self.assertEqual(contexto['productos_mas_vendidos'], [
+            {'producto_id': self.producto.id, 'nombre': 'Remera lisa', 'unidades': 3},
+            {'producto_id': self.buzo.id, 'nombre': 'Buzo', 'unidades': 1},
+        ])
+        # Solo la variante con stock 0 de DatosMixin está en stock bajo.
+        self.assertEqual(contexto['stock_bajo'], {'cantidad': 1, 'variantes': [self.variante_vacia]})
+        # Las más recientes primero; la de mayo es la más vieja.
+        self.assertEqual(contexto['ultimas_ventas'], [
+            self.venta_hoy_2, self.venta_hoy_1, self.venta_mes, self.venta,
+        ])
+
+    def test_administrador_y_empleado_ven_los_mismos_indicadores(self):
+        claves = ('ventas_hoy', 'ventas_mes', 'productos_mas_vendidos',
+                  'stock_bajo', 'ultimas_ventas')
+        self.entrar(self.admin)
+        del_admin = self.abrir_dashboard().context
+        self.entrar(self.empleado)
+        del_empleado = self.abrir_dashboard().context
+        for clave in claves:
+            with self.subTest(indicador=clave):
+                self.assertEqual(del_admin[clave], del_empleado[clave])
+
+    def test_la_vista_usa_el_mismo_ahora_para_todos_los_indicadores(self):
+        """La vista llama a timezone.now() UNA sola vez y pasa ese valor a todos.
+
+        Se reemplaza el reloj SOLO dentro de usuarios.views (no el de todo
+        Django, porque la sesión también consulta la hora en cada pedido).
+        Cada llamada devuelve un instante DISTINTO: si la vista llamara a
+        timezone.now() más de una vez, fallaría la cuenta de llamadas y además
+        los indicadores recibirían valores diferentes.
+        """
+        instantes = iter([AHORA, AHORA + timedelta(hours=1), AHORA + timedelta(hours=2)])
+        self.entrar(self.admin)
+        with mock.patch('usuarios.views.timezone') as reloj, \
+             mock.patch.object(indicadores, 'ventas_de_hoy',
+                               wraps=indicadores.ventas_de_hoy) as hoy, \
+             mock.patch.object(indicadores, 'ventas_del_mes',
+                               wraps=indicadores.ventas_del_mes) as mes, \
+             mock.patch.object(indicadores, 'productos_mas_vendidos',
+                               wraps=indicadores.productos_mas_vendidos) as top:
+            reloj.now.side_effect = lambda: next(instantes)
+            respuesta = self.client.get('/')
+
+        self.assertEqual(respuesta.status_code, 200)
+        reloj.now.assert_called_once_with()
+        for funcion in (hoy, mes, top):
+            funcion.assert_called_once_with(AHORA)
+
+    def test_la_plantilla_muestra_los_datos(self):
+        self.entrar(self.empleado)
+        respuesta = self.abrir_dashboard()
+        self.assertContains(respuesta, 'Importe: $600,00 · Unidades: 3')
+        self.assertContains(respuesta, 'Importe: $1100,00 · Ventas: 3')
+        self.assertContains(respuesta, 'Remera lisa: 3 u.')
+        self.assertContains(respuesta, 'Stock bajo (1)')
+        self.assertContains(respuesta, f'Venta #{self.venta_hoy_2.pk}')

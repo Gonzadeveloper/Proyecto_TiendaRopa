@@ -1,10 +1,20 @@
 from django.contrib.auth import views as auth_views
 from django.urls import path
 
-# Usamos las vistas de autenticación que ya trae Django: validan usuario y
-# contraseña, crean o cierran la sesión y redirigen según settings
-# (LOGIN_REDIRECT_URL y LOGOUT_REDIRECT_URL).
+from . import views
+
+# config/urls.py incluye este archivo con el prefijo vacío "", así que estas
+# rutas quedan en la raíz del sitio.
 urlpatterns = [
+    # --- Dashboard ---------------------------------------------------------
+    # Página principal "/" (vista propia: usuarios/views.py).
+    path("", views.dashboard, name="dashboard"),
+
+    # --- Autenticación -----------------------------------------------------
+    # Usamos las vistas de autenticación que ya trae Django: validan usuario y
+    # contraseña, crean o cierran la sesión y redirigen según settings
+    # (LOGIN_REDIRECT_URL y LOGOUT_REDIRECT_URL).
+    #
     # LoginView ya viene marcada como pública (@login_not_required),
     # por eso LoginRequiredMiddleware no la bloquea.
     # redirect_authenticated_user: si ya hay sesión, no muestra el formulario

@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% comment %}
+  Dashboard (etapa 8, paso 2): MARCADOR FUNCIONAL.
+  Solo muestra los datos en texto plano para comprobar que la vista los
+  entrega. El diseño definitivo (tarjetas y paneles) se hace en el paso 3.
+{% endcomment %}
+
+{% block title %}Resumen{% endblock %}
+
+{% block content %}
+<h1>Resumen</h1>
+
+<h2>Ventas de hoy</h2>
+<p>Importe: ${{ ventas_hoy.importe|floatformat:2 }} · Unidades: {{ ventas_hoy.unidades }}</p>
+
+<h2>Ventas del mes</h2>
+<p>Importe: ${{ ventas_mes.importe|floatformat:2 }} · Ventas: {{ ventas_mes.cantidad }}</p>
+
+<h2>Productos más vendidos del mes</h2>
+<ol>
+  {% for producto in productos_mas_vendidos %}
+    <li>{{ producto.nombre }}: {{ producto.unidades }} u.</li>
+  {% empty %}
+    <li>Sin ventas este mes.</li>
+  {% endfor %}
+</ol>
+
+<h2>Stock bajo ({{ stock_bajo.cantidad }})</h2>
+<ul>
+  {% for variante in stock_bajo.variantes %}
+    <li>{{ variante }}: {{ variante.stock }} u.</li>
+  {% empty %}
+    <li>Sin variantes con stock bajo.</li>
+  {% endfor %}
+</ul>
+
+<h2>Últimas ventas</h2>
+<ul>
+  {% for venta in ultimas_ventas %}
+    <li>{{ venta }} · {{ venta.fecha|date:"d/m/Y H:i" }} · ${{ venta.total|floatformat:2 }}</li>
+  {% empty %}
+    <li>Todavía no hay ventas.</li>
+  {% endfor %}
+</ul>
+{% endblock %}
