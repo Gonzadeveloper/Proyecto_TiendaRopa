@@ -12,6 +12,31 @@ from django.core.exceptions import PermissionDenied
 from .permisos import APPS_CONTROLADAS, PERMISOS_POR_VISTA
 
 
+def es_vista_controlada(request, view_func):
+    """Indica si el pedido va a una vista de productos o ventas.
+
+    Se usan DOS criterios y alcanza con que se cumpla uno:
+
+    1. Dónde está escrita la vista: su módulo empieza con 'productos' o
+       'ventas' (por ejemplo productos.views).
+    2. Qué dirección se pidió: la ruta empieza con 'productos/' o 'ventas/'
+       (los prefijos de config/urls.py). Así una ruta futura bajo /productos/
+       o /ventas/ queda protegida aunque su vista venga de otro módulo, por
+       ejemplo una vista genérica de Django como TemplateView.
+
+    Login, logout y el Django Admin no cumplen ninguno de los dos: quedan afuera.
+    """
+    modulo = getattr(view_func, '__module__', None) or ''
+    if modulo.split('.')[0] in APPS_CONTROLADAS:
+        return True
+
+    # route es el patrón completo que coincidió, por ejemplo
+    # 'productos/editar/<int:id>/'. Se quita un '^' inicial por si la ruta
+    # se definió con re_path (expresión regular).
+    ruta = (request.resolver_match.route or '').lstrip('^')
+    return ruta.split('/', 1)[0] in APPS_CONTROLADAS
+
+
 class PermisosPorRolMiddleware:
 
     def __init__(self, get_response):
@@ -26,10 +51,10 @@ class PermisosPorRolMiddleware:
         Devolver None significa "seguir normalmente"; lanzar PermissionDenied
         hace que Django responda 403 con templates/403.html.
         """
-        # Solo controlamos las vistas de productos y ventas. Login, logout y el
-        # Django Admin quedan afuera (el Admin tiene su propio control).
-        app = view_func.__module__.split('.')[0]
-        if app not in APPS_CONTROLADAS:
+        # Solo controlamos productos y ventas (ver es_vista_controlada).
+        # Login, logout y el Django Admin quedan afuera (el Admin tiene su
+        # propio control).
+        if not es_vista_controlada(request, view_func):
             return None
 
         # Sin sesión: de eso ya se ocupa LoginRequiredMiddleware (redirige al

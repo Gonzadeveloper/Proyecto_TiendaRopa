@@ -9,27 +9,39 @@ from decimal import Decimal
 from unittest import mock
 
 from django.contrib.auth.models import Group, Permission, User
-from django.test import TestCase
-from django.urls import get_resolver
+from django.http import HttpResponse
+from django.test import TestCase, override_settings
+from django.urls import get_resolver, include, path
 
 from productos.models import Categoria, MovimientoStock, Producto, VarianteProducto
 from ventas.models import Venta
 
 from . import permisos
-from .permisos import ADMINISTRADOR, EMPLEADO, PERMISOS_POR_GRUPO, PERMISOS_POR_VISTA
+from .permisos import (
+    ADMINISTRADOR, APPS_CONTROLADAS, EMPLEADO, PERMISOS_POR_GRUPO, PERMISOS_POR_VISTA,
+)
 
 CLAVE = 'clave-de-prueba-123'
 
 
-def nombres_de_rutas(app):
-    """Nombres de todas las rutas cuyas vistas pertenecen a la app indicada."""
+def nombres_de_rutas_controladas():
+    """Nombres de las rutas que controla el middleware de permisos.
+
+    Usa los mismos dos criterios que usuarios.middleware.es_vista_controlada:
+    la vista está escrita en productos/ventas, o la ruta empieza con
+    'productos/' o 'ventas/'. Una ruta sin nombre aparece como None.
+    """
     nombres = set()
 
-    def recorrer(patrones):
+    def recorrer(patrones, prefijo=''):
         for patron in patrones:
+            ruta = prefijo + str(patron.pattern)
             if hasattr(patron, 'url_patterns'):  # un include(): tiene rutas adentro
-                recorrer(patron.url_patterns)
-            elif patron.callback.__module__.split('.')[0] == app:
+                recorrer(patron.url_patterns, ruta)
+                continue
+            modulo = patron.callback.__module__.split('.')[0]
+            primer_segmento = ruta.lstrip('^').split('/', 1)[0]
+            if modulo in APPS_CONTROLADAS or primer_segmento in APPS_CONTROLADAS:
                 nombres.add(patron.name)
 
     recorrer(get_resolver().url_patterns)
@@ -107,7 +119,7 @@ class GruposTests(TestCase):
 
     def test_todas_las_rutas_de_productos_y_ventas_tienen_permiso(self):
         """Si alguien agrega una vista y no la registra, este test falla."""
-        rutas = nombres_de_rutas('productos') | nombres_de_rutas('ventas')
+        rutas = nombres_de_rutas_controladas()
         self.assertEqual(len(rutas), 19)
         self.assertEqual(rutas - set(PERMISOS_POR_VISTA), set())
         self.assertEqual(set(PERMISOS_POR_VISTA) - rutas, set())
@@ -204,6 +216,93 @@ class MatrizDeAccesoTests(DatosMixin, TestCase):
             self.assertEqual(self.client.get('/productos/stock-bajo/').status_code, 403)
             self.entrar(self.superusuario)
             self.assertEqual(self.client.get('/productos/stock-bajo/').status_code, 200)
+
+
+# ---------------------------------------------------------------------------
+# 2b. Refuerzo: rutas bajo /productos/ o /ventas/ con vistas de otro módulo
+# ---------------------------------------------------------------------------
+
+def vista_de_otro_modulo(request):
+    """Vista escrita FUERA de productos y ventas (su módulo es usuarios.tests).
+
+    Simula una vista futura, por ejemplo una vista genérica de Django, que
+    alguien cuelgue bajo /productos/ o /ventas/.
+    """
+    return HttpResponse('contenido de la vista')
+
+
+class UrlsDePrueba:
+    """Rutas usadas SOLO en estos tests (no cambia config/urls.py).
+
+    Tiene las mismas rutas reales del proyecto (para que base.html y la
+    página 403 funcionen) y agrega rutas nuevas con vista_de_otro_modulo.
+    """
+    urlpatterns = [
+        path('productos/externa/', vista_de_otro_modulo, name='externa_productos'),
+        path('ventas/externa/', vista_de_otro_modulo, name='externa_ventas'),
+        path('productos/sin-nombre/', vista_de_otro_modulo),
+        path('otra-seccion/', vista_de_otro_modulo, name='otra_seccion'),
+        path('productos/', include('productos.urls')),
+        path('ventas/', include('ventas.urls')),
+        path('', include('usuarios.urls')),
+    ]
+
+
+@override_settings(ROOT_URLCONF=UrlsDePrueba)
+class RefuerzoMiddlewareTests(DatosMixin, TestCase):
+
+    rutas_externas = ('/productos/externa/', '/ventas/externa/', '/productos/sin-nombre/')
+
+    def test_rutas_externas_bloqueadas_para_administrador_y_empleado(self):
+        """No están en PERMISOS_POR_VISTA: se bloquean aunque la vista sea de otro módulo."""
+        for usuario in (self.admin, self.empleado, self.sin_grupo):
+            self.entrar(usuario)
+            for url in self.rutas_externas:
+                with self.subTest(usuario=usuario.username, url=url):
+                    self.assertEqual(self.client.get(url).status_code, 403)
+                    self.assertEqual(self.client.post(url).status_code, 403)
+
+    def test_superusuario_entra_a_las_rutas_externas(self):
+        self.entrar(self.superusuario)
+        for url in self.rutas_externas:
+            with self.subTest(url=url):
+                self.assertContains(self.client.get(url), 'contenido de la vista')
+
+    def test_ruta_externa_con_permiso_configurado_respeta_la_matriz(self):
+        """Si se la registra en PERMISOS_POR_VISTA, se aplican los permisos normales."""
+        with mock.patch.dict(permisos.PERMISOS_POR_VISTA,
+                             {'externa_productos': ['productos.add_producto']}):
+            self.entrar(self.admin)       # tiene add_producto
+            self.assertEqual(self.client.get('/productos/externa/').status_code, 200)
+            self.entrar(self.empleado)    # no lo tiene
+            self.assertEqual(self.client.get('/productos/externa/').status_code, 403)
+
+    def test_rutas_fuera_de_productos_y_ventas_no_se_controlan(self):
+        """La misma vista en otra dirección no la toca el middleware de permisos."""
+        self.entrar(self.sin_grupo)
+        self.assertContains(self.client.get('/otra-seccion/'), 'contenido de la vista')
+
+    def test_sin_sesion_sigue_redirigiendo_al_login(self):
+        for url in self.rutas_externas:
+            with self.subTest(url=url):
+                r = self.client.get(url)
+                self.assertEqual(r.status_code, 302)
+                self.assertTrue(r.url.startswith('/login/?next='))
+
+    def test_login_y_logout_siguen_funcionando(self):
+        self.assertEqual(self.client.get('/login/').status_code, 200)
+        r = self.client.post('/login/', {'username': 'empleado1', 'password': CLAVE})
+        self.assertEqual(r.status_code, 302)
+        r = self.client.post('/logout/')
+        self.assertEqual(r.status_code, 302)
+        self.assertEqual(r.url, '/login/')
+
+    def test_las_vistas_reales_siguen_igual(self):
+        """Con las rutas de prueba, las vistas reales mantienen la matriz."""
+        self.entrar(self.empleado)
+        self.assertEqual(self.client.get('/productos/').status_code, 200)
+        self.assertEqual(self.client.get('/productos/nuevo/').status_code, 403)
+        self.assertEqual(self.client.get('/ventas/nueva/').status_code, 200)
 
 
 # ---------------------------------------------------------------------------
@@ -316,6 +415,76 @@ class OperacionesPermitidasTests(DatosMixin, TestCase):
         self.assertEqual(MovimientoStock.objects.filter(usuario=self.admin).count(), 2)
 
         self.assertEqual(self.client.get('/productos/inventario/movimientos/').status_code, 200)
+
+    def test_administrador_edita_producto(self):
+        self.entrar(self.admin)
+        otra_categoria = Categoria.objects.create(nombre='Buzos')
+        r = self.client.post(f'/productos/editar/{self.producto.id}/', {
+            'nombre': 'Remera estampada', 'descripcion': 'Algodón peinado',
+            'categoria': otra_categoria.id, 'precio_compra': '150.00',
+            'precio_venta': '320.50',
+            # 'activo' no se envía: un checkbox sin marcar = False.
+        })
+        self.assertRedirects(r, '/productos/')
+        self.producto.refresh_from_db()
+        self.assertEqual(self.producto.nombre, 'Remera estampada')
+        self.assertEqual(self.producto.descripcion, 'Algodón peinado')
+        self.assertEqual(self.producto.categoria, otra_categoria)
+        self.assertEqual(self.producto.precio_compra, Decimal('150.00'))
+        self.assertEqual(self.producto.precio_venta, Decimal('320.50'))
+        self.assertFalse(self.producto.activo)
+        # Editar no crea otro producto ni toca sus variantes.
+        self.assertEqual(Producto.objects.count(), 1)
+        self.assertEqual(self.producto.varianteproducto_set.count(), 2)
+
+    def test_administrador_elimina_producto(self):
+        self.entrar(self.admin)
+        sin_variantes = Producto.objects.create(
+            nombre='Gorra', categoria=self.categoria,
+            precio_compra=Decimal('50'), precio_venta=Decimal('90'),
+        )
+        r = self.client.post(f'/productos/eliminar/{sin_variantes.id}/')
+        self.assertRedirects(r, '/productos/')
+        self.assertFalse(Producto.objects.filter(id=sin_variantes.id).exists())
+        # El otro producto sigue estando.
+        self.assertTrue(Producto.objects.filter(id=self.producto.id).exists())
+
+    def test_administrador_no_elimina_producto_con_variantes(self):
+        """La regla de negocio de la vista se mantiene: con variantes no se borra."""
+        self.entrar(self.admin)
+        r = self.client.post(f'/productos/eliminar/{self.producto.id}/')
+        self.assertEqual(r.status_code, 200)
+        self.assertContains(r, 'No se puede eliminar este producto')
+        self.assertTrue(Producto.objects.filter(id=self.producto.id).exists())
+
+    def test_administrador_edita_variante(self):
+        self.entrar(self.admin)
+        r = self.client.post(f'/productos/variantes/editar/{self.variante.id}/', {
+            'producto': self.producto.id, 'codigo': 'RL-L-A', 'talle': 'L', 'color': 'Azul',
+        })
+        self.assertRedirects(r, '/productos/')
+        self.variante.refresh_from_db()
+        self.assertEqual(self.variante.codigo, 'RL-L-A')
+        self.assertEqual(self.variante.talle, 'L')
+        self.assertEqual(self.variante.color, 'Azul')
+        # El stock no está en el formulario: editar la variante no lo cambia.
+        self.assertEqual(self.variante.stock, 10)
+        self.assertFalse(self.variante.archivada)
+        self.assertEqual(VarianteProducto.objects.count(), 2)
+
+    def test_administrador_edita_categoria(self):
+        self.entrar(self.admin)
+        r = self.client.post(f'/productos/categorias/editar/{self.categoria.id}/', {
+            'nombre': 'Remeras y musculosas', 'descripcion': 'Prendas de verano',
+        })
+        self.assertRedirects(r, '/productos/categorias/')
+        self.categoria.refresh_from_db()
+        self.assertEqual(self.categoria.nombre, 'Remeras y musculosas')
+        self.assertEqual(self.categoria.descripcion, 'Prendas de verano')
+        # El producto sigue en la misma categoría (ahora con el nombre nuevo).
+        self.producto.refresh_from_db()
+        self.assertEqual(self.producto.categoria, self.categoria)
+        self.assertEqual(Categoria.objects.count(), 2)
 
     def test_administrador_registra_venta(self):
         self.entrar(self.admin)
