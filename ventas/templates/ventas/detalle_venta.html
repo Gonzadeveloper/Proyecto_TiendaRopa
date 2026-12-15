@@ -1,5 +1,7 @@
-{% extends 'ventas/base.html' %}
+{% extends 'base.html' %}
+{% load static %}
 {% block title %}Venta #{{ venta.pk }}{% endblock %}
+{% block extra_css %}<link rel="stylesheet" href="{% static 'ventas/css/ventas.css' %}">{% endblock %}
 {% block content %}
 <a class="back-link" href="{% url 'historial_ventas' %}"><span aria-hidden="true">←</span> Volver al historial</a>
 <header class="page-header"><div><p class="eyebrow">Comprobante</p><h1>Venta #{{ venta.pk }}</h1><p>Detalle de los artículos registrados en esta operación.</p></div></header>

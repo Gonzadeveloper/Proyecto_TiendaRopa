@@ -111,7 +111,7 @@ class Migration(migrations.Migration):
         migrations.AddConstraint(
             model_name="detalleventa",
             constraint=models.CheckConstraint(
-                check=models.Q(("cantidad__gt", 0)),
+                condition=models.Q(("cantidad__gt", 0)),
                 name="detalle_venta_cantidad_positiva",
             ),
         ),

@@ -40,6 +40,7 @@ INSTALLED_APPS = [
     'django.contrib.staticfiles',
     'productos',
     'ventas',
+    'usuarios',
 ]
 
 MIDDLEWARE = [
@@ -48,7 +49,15 @@ MIDDLEWARE = [
     'django.middleware.common.CommonMiddleware',
     'django.middleware.csrf.CsrfViewMiddleware',
     'django.contrib.auth.middleware.AuthenticationMiddleware',
+    # Exige sesión iniciada en TODAS las vistas. Las que deben ser públicas
+    # (login, login del admin) están marcadas con @login_not_required.
+    # Va después de AuthenticationMiddleware porque necesita request.user.
+    'django.contrib.auth.middleware.LoginRequiredMiddleware',
     'django.contrib.messages.middleware.MessageMiddleware',
+    # Permisos por rol (Administrador / Empleado) en productos y ventas.
+    # Va después de LoginRequiredMiddleware (primero se exige sesión) y de
+    # MessageMiddleware (la página 403 usa base.html, que muestra mensajes).
+    'usuarios.middleware.PermisosPorRolMiddleware',
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
 ]
 
@@ -57,13 +66,18 @@ ROOT_URLCONF = 'config.urls'
 TEMPLATES = [
     {
         'BACKEND': 'django.template.backends.django.DjangoTemplates',
-        'DIRS': [],
+        # Carpeta global para plantillas compartidas (por ejemplo, base.html).
+        'DIRS': [BASE_DIR / 'templates'],
         'APP_DIRS': True,
         'OPTIONS': {
             'context_processors': [
                 'django.template.context_processors.request',
                 'django.contrib.auth.context_processors.auth',
                 'django.contrib.messages.context_processors.messages',
+                # Sección activa del menú lateral (templates/base.html).
+                'usuarios.context_processors.navegacion',
+                # Rol del usuario (Superusuario / Administrador / Empleado).
+                'usuarios.context_processors.rol',
             ],
         },
     },
@@ -118,6 +132,21 @@ USE_TZ = True
 # https://docs.djangoproject.com/en/6.1/howto/static-files/
 
 STATIC_URL = 'static/'
+
+# Carpeta global para archivos estáticos compartidos (por ejemplo, css/styles.css).
+STATICFILES_DIRS = [BASE_DIR / 'static']
+
+
+# Autenticación
+# https://docs.djangoproject.com/en/6.1/ref/settings/#login-url
+
+# Adónde se envía a quien no inició sesión (nombre de ruta en usuarios/urls.py).
+LOGIN_URL = 'login'
+# Adónde ir después de iniciar sesión, si no hay un ?next=: el dashboard ('/',
+# nombre de ruta en usuarios/urls.py).
+LOGIN_REDIRECT_URL = 'dashboard'
+# Adónde ir después de cerrar sesión.
+LOGOUT_REDIRECT_URL = 'login'
 
 
 # Email
