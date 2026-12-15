@@ -17,24 +17,35 @@ VISTAS_INVENTARIO = {
 
 
 def navegacion(request):
-    """Indica qué sección del menú lateral corresponde a la página actual.
+    """Datos del menú lateral para la página actual.
 
-    Devuelve 'seccion_activa' con uno de estos valores:
-    'resumen', 'productos', 'inventario', 'ventas' o None.
+    Devuelve:
+    - 'seccion_activa': 'resumen', 'productos', 'inventario', 'ventas' o None.
+    - 'puede_ver_resumen': si se muestra el enlace "Resumen". Usa la MISMA
+      regla que la vista del dashboard (rol + permisos de lectura), así nadie
+      ve un enlace que lo lleve a un 403.
     """
+    # Import local: la regla vive en la vista del dashboard (no se duplica).
+    from .views import puede_ver_dashboard
+
+    usuario = getattr(request, 'user', None)
+    puede_ver_resumen = usuario is not None and puede_ver_dashboard(usuario)
+
     match = getattr(request, 'resolver_match', None)
     if match is None:
         # Por ejemplo, una página 404: no hay vista resuelta.
-        return {'seccion_activa': None}
+        return {'seccion_activa': None, 'puede_ver_resumen': puede_ver_resumen}
 
-    if match.url_name in VISTAS_INVENTARIO:
+    if match.url_name == 'dashboard':
+        seccion = 'resumen'
+    elif match.url_name in VISTAS_INVENTARIO:
         seccion = 'inventario'
     else:
         # Módulo de la vista, por ejemplo 'productos.views' -> 'productos'.
         app = match.func.__module__.split('.')[0]
         seccion = app if app in ('productos', 'ventas') else None
 
-    return {'seccion_activa': seccion}
+    return {'seccion_activa': seccion, 'puede_ver_resumen': puede_ver_resumen}
 
 
 def rol(request):

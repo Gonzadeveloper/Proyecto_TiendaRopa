@@ -544,7 +544,7 @@ class AutenticacionYAdminTests(DatosMixin, TestCase):
     def test_login_y_logout(self):
         self.assertEqual(self.client.get('/login/').status_code, 200)
         r = self.client.post('/login/', {'username': 'empleado1', 'password': CLAVE})
-        self.assertRedirects(r, '/productos/')
+        self.assertRedirects(r, '/')  # el login lleva al dashboard
         self.assertEqual(self.client.get('/logout/').status_code, 405)
         self.assertRedirects(self.client.post('/logout/'), '/login/', fetch_redirect_response=False)
         self.assertEqual(self.client.get('/productos/').status_code, 302)
@@ -553,7 +553,7 @@ class AutenticacionYAdminTests(DatosMixin, TestCase):
         for usuario in ('admin1', 'root'):
             with self.subTest(usuario=usuario):
                 r = self.client.post('/login/', {'username': usuario, 'password': CLAVE})
-                self.assertRedirects(r, '/productos/')
+                self.assertRedirects(r, '/')
                 self.client.post('/logout/')
 
     def test_admin_de_django(self):
@@ -1191,3 +1191,94 @@ class DashboardTests(DatosMixin, TestCase):
         )
         self.assertContains(respuesta, 'dash-chip--warning', count=2)
         self.assertContains(respuesta, 'dash-chip--danger', count=1)
+
+
+# ---------------------------------------------------------------------------
+# 9. Integración del dashboard en la navegación (templates/base.html)
+# ---------------------------------------------------------------------------
+
+class NavegacionDashboardTests(DatosMixin, TestCase):
+
+    ENLACE_RESUMEN = 'class="nav-link" href="/"'
+    RESUMEN_ACTIVO = 'class="nav-link is-active" href="/" aria-current="page"'
+
+    def html(self, url):
+        return self.client.get(url).content.decode()
+
+    def test_resumen_y_logo_llevan_al_dashboard(self):
+        self.entrar(self.empleado)
+        html = self.html('/productos/')
+        self.assertIn(self.ENLACE_RESUMEN, html)
+        self.assertIn('<a class="brand" href="/">', html)
+        # El ítem ya no está deshabilitado.
+        self.assertNotIn('Próximamente', html)
+        self.assertNotIn('is-disabled', html)
+
+    def test_resumen_queda_activo_en_el_dashboard(self):
+        for usuario in (self.admin, self.empleado, self.superusuario):
+            with self.subTest(usuario=usuario.username):
+                self.entrar(usuario)
+                respuesta = self.client.get('/')
+                self.assertEqual(respuesta.context['seccion_activa'], 'resumen')
+                html = respuesta.content.decode()
+                self.assertIn(self.RESUMEN_ACTIVO, html)
+                # Solo una sección marcada como activa.
+                self.assertEqual(html.count('aria-current="page"'), 1)
+
+    def test_las_otras_secciones_siguen_igual(self):
+        """Productos, Inventario y Ventas conservan su sección activa y sus enlaces."""
+        casos = [
+            (self.admin, '/productos/', 'productos', '/productos/'),
+            (self.admin, '/productos/inventario/movimientos/', 'inventario',
+             '/productos/inventario/movimientos/'),
+            (self.empleado, '/productos/stock-bajo/', 'inventario', '/productos/stock-bajo/'),
+            (self.empleado, '/ventas/', 'ventas', '/ventas/'),
+        ]
+        for usuario, url, seccion, enlace_activo in casos:
+            with self.subTest(usuario=usuario.username, url=url):
+                self.entrar(usuario)
+                respuesta = self.client.get(url)
+                self.assertEqual(respuesta.status_code, 200)
+                self.assertEqual(respuesta.context['seccion_activa'], seccion)
+                html = respuesta.content.decode()
+                self.assertIn(
+                    f'class="nav-link is-active" href="{enlace_activo}" aria-current="page"', html
+                )
+                # Resumen se ve, pero no está activo.
+                self.assertIn(self.ENLACE_RESUMEN, html)
+                self.assertNotIn(self.RESUMEN_ACTIVO, html)
+
+    def test_resumen_no_aparece_para_quien_no_puede_ver_el_dashboard(self):
+        """Misma regla que la vista: sin grupo autorizado no se muestra el enlace."""
+        con_permisos_sin_grupo = User.objects.create_user('suelto', password=CLAVE)
+        con_permisos_sin_grupo.user_permissions.set(
+            [permiso(p) for p in PERMISOS_DASHBOARD] + [permiso('productos.view_producto')]
+        )
+        for usuario, url, estado in (
+            (self.sin_grupo, '/productos/', 403),          # página 403 con el menú
+            (con_permisos_sin_grupo, '/productos/', 200),  # ve Productos, pero no el resumen
+        ):
+            with self.subTest(usuario=usuario.username):
+                self.entrar(usuario)
+                respuesta = self.client.get(url)
+                self.assertEqual(respuesta.status_code, estado)
+                self.assertFalse(respuesta.context['puede_ver_resumen'])
+                self.assertNotIn(self.ENLACE_RESUMEN, respuesta.content.decode())
+                self.assertEqual(self.client.get('/').status_code, 403)
+
+    def test_el_login_lleva_al_dashboard(self):
+        for usuario in ('admin1', 'empleado1', 'root'):
+            with self.subTest(usuario=usuario):
+                r = self.client.post('/login/', {'username': usuario, 'password': CLAVE})
+                self.assertRedirects(r, '/')
+                self.client.post('/logout/')
+
+    def test_el_login_respeta_next(self):
+        """Si el usuario venía de otra página, vuelve ahí (no al dashboard)."""
+        r = self.client.post('/login/?next=/ventas/', {'username': 'empleado1', 'password': CLAVE})
+        self.assertRedirects(r, '/ventas/')
+
+    def test_con_sesion_iniciada_el_login_lleva_al_dashboard(self):
+        """redirect_authenticated_user=True: /login/ con sesión manda al inicio."""
+        self.entrar(self.empleado)
+        self.assertRedirects(self.client.get('/login/'), '/')

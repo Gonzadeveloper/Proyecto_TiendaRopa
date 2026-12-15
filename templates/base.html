@@ -20,29 +20,31 @@
 
   <div class="app-shell">
     <aside class="sidebar">
-      <a class="brand" href="{% url 'lista_productos' %}">
+      <a class="brand" href="{% url 'dashboard' %}">
         <span class="brand-mark" aria-hidden="true">T</span>
         <span class="brand-text"><strong>TIENDA</strong><small>GESTIÓN INTERNA</small></span>
       </a>
 
       <nav class="side-nav" aria-label="Navegación principal">
         <ul class="side-nav__list">
+          {% comment %}
+            Cada sección se muestra solo si el rol del usuario puede verla.
+            Ocultar el enlace es comodidad: la seguridad real está en el
+            servidor, que bloquea la URL aunque se escriba a mano.
+            - Resumen (dashboard): puede_ver_resumen viene de
+              usuarios.context_processors.navegacion, con la misma regla que
+              la vista (usuarios.views.puede_ver_dashboard).
+            - Productos, Inventario y Ventas: perms viene del context processor
+              de auth (ver usuarios/permisos.py); los protege usuarios.middleware.
+          {% endcomment %}
+          {% if puede_ver_resumen %}
           <li>
-            {% comment %}
-              Resumen = dashboard. Todavía no tiene ruta: se habilita en la etapa del dashboard.
-            {% endcomment %}
-            <span class="nav-link is-disabled" aria-disabled="true">
+            <a class="nav-link{% if seccion_activa == 'resumen' %} is-active{% endif %}" href="{% url 'dashboard' %}"{% if seccion_activa == 'resumen' %} aria-current="page"{% endif %}>
               <svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></svg>
               <span class="nav-text">Resumen</span>
-              <span class="nav-badge">Próximamente</span>
-            </span>
+            </a>
           </li>
-          {% comment %}
-            Cada sección se muestra solo si el rol del usuario puede verla
-            (perms viene del context processor de auth; ver usuarios/permisos.py).
-            Ocultar el enlace es comodidad: la seguridad real está en
-            usuarios.middleware, que bloquea la URL aunque se escriba a mano.
-          {% endcomment %}
+          {% endif %}
           {% if perms.productos.view_producto %}
           <li>
             <a class="nav-link{% if seccion_activa == 'productos' %} is-active{% endif %}" href="{% url 'lista_productos' %}"{% if seccion_activa == 'productos' %} aria-current="page"{% endif %}>

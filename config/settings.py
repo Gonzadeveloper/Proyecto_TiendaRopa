@@ -142,9 +142,9 @@ STATICFILES_DIRS = [BASE_DIR / 'static']
 
 # Adónde se envía a quien no inició sesión (nombre de ruta en usuarios/urls.py).
 LOGIN_URL = 'login'
-# Adónde ir después de iniciar sesión, si no hay un ?next=. Cuando exista el
-# dashboard en '/', este valor pasará a apuntar ahí.
-LOGIN_REDIRECT_URL = 'lista_productos'
+# Adónde ir después de iniciar sesión, si no hay un ?next=: el dashboard ('/',
+# nombre de ruta en usuarios/urls.py).
+LOGIN_REDIRECT_URL = 'dashboard'
 # Adónde ir después de cerrar sesión.
 LOGOUT_REDIRECT_URL = 'login'
 
