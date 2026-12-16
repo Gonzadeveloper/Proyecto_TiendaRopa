@@ -5,7 +5,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#243b53">
-  <title>{% block title %}Inicio{% endblock %} · Tienda</title>
+  <title>{% block title %}Inicio{% endblock %} · ClosetOS</title>
   <link rel="stylesheet" href="{% static 'css/styles.css' %}">
   {% block extra_css %}{% endblock %}
 </head>
@@ -21,8 +21,8 @@
   <div class="app-shell">
     <aside class="sidebar">
       <a class="brand" href="{% url 'dashboard' %}">
-        <span class="brand-mark" aria-hidden="true">T</span>
-        <span class="brand-text"><strong>TIENDA</strong><small>GESTIÓN INTERNA</small></span>
+        <span class="brand-mark" aria-hidden="true">C</span>
+        <span class="brand-text"><strong>ClosetOS</strong><small>GESTIÓN DE TIENDA</small></span>
       </a>
 
       <nav class="side-nav" aria-label="Navegación principal">
@@ -113,5 +113,6 @@
     </main>
   </div>
   {% block scripts %}{% endblock %}
+  <div class="software-credit" aria-label="Software by Codify">Software by <strong>Codify</strong></div>
 </body>
 </html>
